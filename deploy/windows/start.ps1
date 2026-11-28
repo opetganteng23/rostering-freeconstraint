@@ -1,6 +1,8 @@
 # Menyalakan backend AILO Rostering di PC ini dan tunnel agar bisa dijangkau Vercel. Aman dijalankan berulang.
 # Pengaturan di .env:  ROSTER_PORT (default 5000), ROSTER_TUNNEL=tailscale | none, ROSTER_FUNNEL_PORT (default 8443)
-$ErrorActionPreference = 'Stop'
+# 'Continue', bukan 'Stop': di Windows PowerShell 5.1, pesan stderr dari python/pip/tailscale
+# yang dialihkan akan menghentikan skrip bila 'Stop'. Hasil tiap langkah diperiksa sendiri.
+$ErrorActionPreference = 'Continue'
 . "$PSScriptRoot\common.ps1"
 $port = Get-Port; $mode = Get-TunnelMode; $py = Get-Python
 $logs = Join-Path $script:Root 'logs'; New-Item -ItemType Directory -Force $logs | Out-Null
@@ -12,10 +14,11 @@ if (-not (Test-Path $py)) {
   if (-not (Test-Path $py)) { & python -m venv (Join-Path $script:Root '.venv') 2>&1 | Out-Null }
   if (-not (Test-Path $py)) { 'python   : GAGAL membuat .venv. Pasang Python 3 dari python.org lalu coba lagi.'; exit 1 }
 }
-& $py -c "import flask, waitress" 2>$null
+& $py -c "import flask, waitress, psycopg, anthropic, numpy, dotenv" 2>$null
 if ($LASTEXITCODE -ne 0) {
   'python   : memasang dependensi dari requirements.txt...'
   & $py -m pip install -q -r (Join-Path $script:Root 'requirements.txt') 2>&1 | Select-Object -Last 3 | ForEach-Object { "python   : $_" }
+  if ($LASTEXITCODE -ne 0) { 'python   : GAGAL memasang dependensi.'; exit 1 }
 }
 
 # 2. Backend
