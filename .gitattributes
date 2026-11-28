@@ -1,1 +1,8 @@
 *.bat text eol=crlf
+
+# Keluaran build_web.py: akhir baris tetap LF agar build ulang tanpa perubahan
+# tidak tampak sebagai file yang berubah.
+vercel.json text eol=lf
+web/**/*.html text eol=lf
+web/**/*.css text eol=lf
+web/**/*.js text eol=lf
