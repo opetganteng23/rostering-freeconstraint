@@ -1,5 +1,5 @@
 """
-Variable Neighborhood Search (VNS) untuk rostering ATC.
+Variable Neighborhood Search (VNS) untuk rostering shift kerja.
 
 Mladenovic & Hansen (1997). Variable neighborhood search.
 Computers & Operations Research, 24(11), 1097-1100.
@@ -60,7 +60,7 @@ from typing import List, Tuple, Dict
 
 from .base import BaseOptimizer
 from .constraints import (
-    ATCPersonnel, RosterSolution,
+    Personnel, RosterSolution,
     NON_WORK, OFF,
     full_repair, compute_protected_days, safe_to_assign,
 )
@@ -150,7 +150,7 @@ class VNSOptimizer(BaseOptimizer):
     # ---- N_3: tukar antarpersonel -----------------------------
     def _nb_swap_personnel(self, sol: RosterSolution, k: int) -> RosterSolution:
         """
-        Tukar penugasan satu hari antara dua personel di sektor yang sama.
+        Tukar penugasan satu hari antara dua personel di tim yang sama.
 
         Operasi ini MEMPERTAHANKAN jumlah orang per shift pada hari itu,
         sehingga tidak pernah merusak pemenuhan staffing - hanya
@@ -159,8 +159,8 @@ class VNSOptimizer(BaseOptimizer):
         out = sol.clone()
         protected = compute_protected_days(out)
 
-        # kelompokkan per sektor agar pertukaran tetap sah
-        by_sector: Dict[str, List[ATCPersonnel]] = {}
+        # kelompokkan per tim agar pertukaran tetap sah
+        by_sector: Dict[str, List[Personnel]] = {}
         for p in out.personnel:
             by_sector.setdefault(p.sector, []).append(p)
 
@@ -304,7 +304,7 @@ class VNSOptimizer(BaseOptimizer):
     # MAIN LOOP
     # ==============================================================
 
-    def optimize(self, personnel: List[ATCPersonnel], days: int,
+    def optimize(self, personnel: List[Personnel], days: int,
                  category: str, progress_callback=None
                  ) -> Tuple[RosterSolution, List[float]]:
 
@@ -314,9 +314,9 @@ class VNSOptimizer(BaseOptimizer):
 
         sep = '=' * 68
         print("\n%s" % sep)
-        print("  VARIABLE NEIGHBORHOOD SEARCH - ATC Rostering")
+        print("  VARIABLE NEIGHBORHOOD SEARCH - AILO Rostering")
         print("  %s" % ('-' * 64))
-        print("  Personel: %d  |  Hari: %d  |  Kategori: %s"
+        print("  Personel: %d  |  Hari: %d  |  Profil: %s"
               % (len(personnel), days, category.upper()))
         print("  kmax=%d  local_rounds=%d  shake_base=%.2f  Iterasi=%d"
               % (self.KMAX, self.local_rounds, self.shake_base, self.NI))

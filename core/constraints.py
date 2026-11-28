@@ -1,11 +1,11 @@
 """
-Struktur data, evaluator constraint, dan fungsi repair untuk rostering ATC.
+Struktur data, evaluator constraint, dan fungsi repair untuk rostering shift kerja.
 
 Seluruh angka constraint berasal dari core/config.py (dapat diubah dari web).
 Tidak ada angka fatigue-management yang di-hardcode di modul ini.
 
-Referensi: Dokumen Fatigue Management AirNav 2025-2029,
-ICAO Annex 11 App.5, ICAO Doc 9966, KP DJU PR 15/2022.
+Aturan bawaan mengikuti prinsip umum manajemen kelelahan kerja shift
+(batas jam, jeda istirahat, shift malam). Nilainya diatur per pola kerja.
 """
 
 import numpy as np
@@ -30,7 +30,7 @@ from .custom_rules import (
 
 def _build_constraint_dataclass():
     """
-    Bangun ATCConstraints secara dinamis dari CONSTRAINT_SCHEMA supaya
+    Bangun RosterConstraints secara dinamis dari CONSTRAINT_SCHEMA supaya
     menambah constraint baru cukup dilakukan di config.py.
     """
     ns: Dict[str, Any] = {}
@@ -39,16 +39,16 @@ def _build_constraint_dataclass():
         ann[spec['field']] = float if isinstance(spec['default'], float) else int
         ns[spec['field']]  = spec['default']
     ns['__annotations__'] = ann
-    cls = type('ATCConstraints', (), ns)
+    cls = type('RosterConstraints', (), ns)
     return dataclass(cls)
 
 
-ATCConstraints = _build_constraint_dataclass()
+RosterConstraints = _build_constraint_dataclass()
 
 
-def make_constraints(payload: Dict[str, Any] = None) -> 'ATCConstraints':
-    """Buat ATCConstraints dari payload web (nilai di-clamp ke schema)."""
-    return ATCConstraints(**sanitize_constraints(payload or {}))
+def make_constraints(payload: Dict[str, Any] = None) -> 'RosterConstraints':
+    """Buat RosterConstraints dari payload web (nilai di-clamp ke schema)."""
+    return RosterConstraints(**sanitize_constraints(payload or {}))
 
 
 # ==================================================================
@@ -75,12 +75,12 @@ CODE_LABEL = {
 
 
 @dataclass
-class ATCPersonnel:
+class Personnel:
     id:            str
     name:          str
     category:      str
-    ratings:       List[str]                       = field(default_factory=lambda: ['TWR'])
-    sector:        str                             = 'TWR'
+    ratings:       List[str]                       = field(default_factory=list)
+    sector:        str                             = 'UMUM'   # tim/unit
     leave_days:    List[int]                       = field(default_factory=list)
     permit_days:   List[int]                       = field(default_factory=list)
     training_days: List[int]                       = field(default_factory=list)
@@ -112,7 +112,7 @@ class Shift:
 
     def overlaps_night_window(self, w_start: float, w_end: float) -> bool:
         """
-        Apakah shift menyentuh window dinas malam ICAO Doc 9966
+        Apakah shift menyentuh rentang jam malam (night_window_start..end)
         (default 01.30-05.29 waktu setempat)?
         """
         segments = ([(self.start_hour, self.end_hour)]
@@ -127,13 +127,13 @@ class Shift:
 
 
 def build_shifts(category: str, payload: Any = None,
-                 C: 'ATCConstraints' = None) -> List[Shift]:
+                 C: 'RosterConstraints' = None) -> List[Shift]:
     """
     Bangun daftar Shift dari config (atau definisi kustom dari web).
     Flag is_night dihitung ulang dari window malam pada constraint aktif.
     """
     specs = sanitize_shifts(category, payload)
-    C = C or ATCConstraints()
+    C = C or RosterConstraints()
     out: List[Shift] = []
     for s in specs:
         sh = Shift(s['id'], s['name'], float(s['start']), float(s['end']),
@@ -188,13 +188,13 @@ class RosterSolution:
     perubahan jam shift dari web langsung terpakai tanpa state global.
     """
 
-    def __init__(self, days: int, personnel: List[ATCPersonnel],
+    def __init__(self, days: int, personnel: List[Personnel],
                  category: str, shifts: List[Shift] = None,
-                 C: 'ATCConstraints' = None):
+                 C: 'RosterConstraints' = None):
         self.days      = days
         self.personnel = personnel
         self.category  = category
-        self.C         = C or ATCConstraints()
+        self.C         = C or RosterConstraints()
         self._shifts   = shifts if shifts is not None else build_shifts(category, None, self.C)
         self._smap     = {s.id: s for s in self._shifts}
         self.n_staff   = len(personnel)
@@ -271,22 +271,22 @@ class RosterSolution:
 # HELPER PER-PERSONEL (parameterised)
 # ==================================================================
 
-def max_consec_for(p: ATCPersonnel, C: 'ATCConstraints') -> int:
+def max_consec_for(p: Personnel, C: 'RosterConstraints') -> int:
     return (C.max_consecutive_low_medium if p.category in ('low', 'medium')
             else C.max_consecutive_high)
 
 
-def max_weekly_for(p: ATCPersonnel, C: 'ATCConstraints') -> float:
+def max_weekly_for(p: Personnel, C: 'RosterConstraints') -> float:
     return float(C.max_weekly_hours_low_medium if p.category in ('low', 'medium')
                  else C.max_weekly_hours_high)
 
 
-def max_shift_len_for(category: str, C: 'ATCConstraints') -> float:
+def max_shift_len_for(category: str, C: 'RosterConstraints') -> float:
     return float({'high': C.max_shift_high, 'medium': C.max_shift_medium,
                   'low': C.max_shift_low}.get(category, C.max_shift_low))
 
 
-def tip_params_for(category: str, C: 'ATCConstraints') -> Tuple[float, float]:
+def tip_params_for(category: str, C: 'RosterConstraints') -> Tuple[float, float]:
     """(max time-in-position, min break) untuk kategori."""
     return {'high':   (C.max_tip_high,   C.min_break_tip_high),
             'medium': (C.max_tip_medium, C.min_break_tip_medium),
@@ -294,7 +294,7 @@ def tip_params_for(category: str, C: 'ATCConstraints') -> Tuple[float, float]:
         category, (C.max_tip_low, C.min_break_tip_low))
 
 
-def min_off_after_block(block_len: int, C: 'ATCConstraints') -> int:
+def min_off_after_block(block_len: int, C: 'RosterConstraints') -> int:
     """Berapa hari libur wajib setelah blok kerja sepanjang block_len."""
     req_hours = (C.min_rest_after_6_days if block_len >= C.max_consecutive_low_medium
                  else C.min_rest_after_5_days)
@@ -342,14 +342,14 @@ class ConstraintEvaluator:
     #   'legacy' - rumus lama: 1 - P/Pmax_teoretis, tanpa pemisahan
     FITNESS_MODES = ('paper', 'gated', 'legacy')
 
-    def __init__(self, C: 'ATCConstraints' = None,
+    def __init__(self, C: 'RosterConstraints' = None,
                  weights: Dict[str, float] = None,
                  first_weekday: int = 0,
                  fitness_mode: str = 'paper',
                  calibration: Dict[str, float] = None,
                  custom_rules: List[Dict[str, Any]] = None,
                  disabled_keys: List[str] = None):
-        self.C = C or ATCConstraints()
+        self.C = C or RosterConstraints()
         self.W = sanitize_weights(weights or {})
         self.first_weekday = first_weekday
 
@@ -595,7 +595,7 @@ class ConstraintEvaluator:
 
     # -- HARD --------------------------------------------------------
 
-    def _check_consecutive(self, sch, p: ATCPersonnel, sol) -> Tuple[int, int]:
+    def _check_consecutive(self, sch, p: Personnel, sol) -> Tuple[int, int]:
         """Blok kerja terlalu panjang + libur pasca blok kurang."""
         C     = self.C
         max_c = max_consec_for(p, C)
@@ -645,7 +645,7 @@ class ConstraintEvaluator:
             prev = curr
         return v
 
-    def _check_weekly_hours(self, sch, sol, p: ATCPersonnel) -> int:
+    def _check_weekly_hours(self, sch, sol, p: Personnel) -> int:
         """Kelebihan jam per minggu (dihitung per jam kelebihan)."""
         limit = max_weekly_for(p, self.C)
         v = 0
@@ -685,8 +685,8 @@ class ConstraintEvaluator:
                 run += 1
                 if run > C.max_consecutive_night:
                     vc += 1
-                # "Dinas malam tidak boleh dimulai pada hari yang sama dengan
-                # hari berakhirnya dinas pagi" (FM 2025-2029).
+                # Shift malam tidak boleh dimulai pada hari yang sama dengan
+                # berakhirnya shift pagi.
                 #
                 # Yang dilarang adalah DUA shift dalam SATU hari kalender:
                 # dinas pagi selesai, lalu dinas malam dimulai di hari itu
@@ -742,11 +742,11 @@ class ConstraintEvaluator:
     def _check_staffing(self, sol) -> Tuple[int, int]:
         """
         (defisit di bawah minimum -> HARD, defisit di bawah target -> SOFT)
-        Dihitung per sektor bila personel punya sektor berbeda.
+        Dihitung per tim bila personel punya tim berbeda.
         """
         C       = self.C
         shifts  = sol.shifts()
-        sectors = sorted({p.sector for p in sol.personnel}) or ['TWR']
+        sectors = sorted({p.sector for p in sol.personnel}) or ['UMUM']
         under_min = under_target = 0
 
         for d in range(sol.days):
@@ -770,18 +770,17 @@ class ConstraintEvaluator:
 
     def _check_tip(self, sol) -> int:
         """
-        Feasibility jam pemanduan (time-in-position).
+        Rotasi tugas aktif di dalam shift (opsional, nonaktif bawaan).
 
-        Log position: personel bergiliran ASST -> TWR -> REST. Dengan k
-        personel pada satu shift berdurasi D, tiap orang memandu maksimal
-        D * (posisi_aktif / k) berturut. Cek apakah rotasi dapat memenuhi
-        max_tip dan min_break.
+        Untuk tim yang bergiliran mengisi posisi aktif lalu istirahat di dalam
+        satu shift. Dengan k personel pada shift berdurasi D, cek apakah ada
+        rotasi yang memenuhi max_tip (lama tugas aktif berturut) dan min_break.
         """
         C = self.C
         max_tip, min_break = tip_params_for(sol.category, C)
         shifts  = sol.shifts()
-        sectors = sorted({p.sector for p in sol.personnel}) or ['TWR']
-        # Posisi operasional yang harus terisi tiap saat (mis. ASST + TWR)
+        sectors = sorted({p.sector for p in sol.personnel}) or ['UMUM']
+        # Posisi aktif yang harus terisi tiap saat
         active  = max(1, C.min_controllers_per_shift - C.min_rest_slot_per_shift)
         v = 0
         for d in range(sol.days):
@@ -916,15 +915,14 @@ def _same_day_double_shift(sch: List[str], d: int) -> bool:
 def _tip_rotation_feasible(duration: float, k: int, active: int,
                            max_tip: float, min_break: float) -> bool:
     """
-    Apakah ADA pola rotasi log position yang memenuhi batas jam pemanduan?
+    Apakah ADA pola rotasi yang memenuhi batas jam tugas aktif?
 
-    Model log position (lihat dokumen FM hal. 24-26): k personel bergiliran
-    mengisi `active` posisi operasional; sisanya (k - active) berada pada
-    slot REST. Panjang satu giliran (slot) adalah variabel bebas yang
-    ditentukan supervisor - dokumen mencontohkan giliran 1 jam dan 2 jam.
+    k personel bergiliran mengisi `active` posisi aktif; sisanya (k - active)
+    sedang istirahat. Panjang satu giliran (slot) adalah variabel bebas yang
+    ditentukan supervisor, mis. giliran 1 jam atau 2 jam.
 
     Untuk slot berdurasi t:
-      - pemanduan berturut  = t              (satu giliran, lalu berpindah)
+      - tugas aktif berturut= t              (satu giliran, lalu berpindah)
       - istirahat berikutnya= t * (k - active) / active
     Rotasi layak bila ada t <= max_tip yang membuat istirahat >= min_break,
     dan shift dapat dibagi habis oleh giliran tersebut.
@@ -998,7 +996,7 @@ def compute_protected_days(sol: RosterSolution) -> Dict[str, Set[int]]:
 # SAFE ASSIGNMENT CHECK
 # ==================================================================
 
-def safe_to_assign(sol: RosterSolution, p: ATCPersonnel, d: int,
+def safe_to_assign(sol: RosterSolution, p: Personnel, d: int,
                    target_shift: str = None) -> bool:
     """
     Aman menempatkan p pada hari d (dengan shift target_shift)?
@@ -1358,7 +1356,7 @@ def repair_min_staffing(sol: RosterSolution, min_per_shift: int = None,
                         target: int = None):
     """
     Isi setiap shift hingga minimum (lalu sebisanya hingga target),
-    dihitung per sektor. Setiap penempatan divalidasi safe_to_assign.
+    dihitung per tim. Setiap penempatan divalidasi safe_to_assign.
     """
     C = sol.C
     shifts = sol.shifts()
@@ -1371,7 +1369,7 @@ def repair_min_staffing(sol: RosterSolution, min_per_shift: int = None,
     protected = protected or {}
 
     by_id   = {p.id: p for p in sol.personnel}
-    sectors = sorted({p.sector for p in sol.personnel}) or ['TWR']
+    sectors = sorted({p.sector for p in sol.personnel}) or ['UMUM']
 
     for d in range(sol.days):
         for sec in sectors:
@@ -1436,7 +1434,7 @@ def repair_min_staffing(sol: RosterSolution, min_per_shift: int = None,
                                 deficit -= 1
 
 
-def full_repair(sol: RosterSolution, C: 'ATCConstraints' = None) -> RosterSolution:
+def full_repair(sol: RosterSolution, C: 'RosterConstraints' = None) -> RosterSolution:
     """
     Jalankan seluruh repair hingga solusi stabil.
 
@@ -1482,8 +1480,8 @@ def full_repair(sol: RosterSolution, C: 'ATCConstraints' = None) -> RosterSoluti
 # INITIAL ROSTER GENERATOR - staggered cycle
 # ==================================================================
 
-def calibrate_normalization(personnel: List[ATCPersonnel], days: int,
-                            category: str, C: 'ATCConstraints' = None,
+def calibrate_normalization(personnel: List[Personnel], days: int,
+                            category: str, C: 'RosterConstraints' = None,
                             weights: Dict[str, float] = None,
                             samples: int = 12,
                             seed: int = 12345,
@@ -1503,7 +1501,7 @@ def calibrate_normalization(personnel: List[ATCPersonnel], days: int,
     nilai fitness tidak lagi dapat dibandingkan antar algoritma - padahal
     justru itu yang ingin diukur.
     """
-    C = C or ATCConstraints()
+    C = C or RosterConstraints()
     ev = ConstraintEvaluator(C, weights, fitness_mode='legacy',
                              custom_rules=custom_rules,
                              disabled_keys=disabled_keys)
@@ -1532,9 +1530,9 @@ def calibrate_normalization(personnel: List[ATCPersonnel], days: int,
     }
 
 
-def generate_initial_roster(personnel: List[ATCPersonnel], days: int,
+def generate_initial_roster(personnel: List[Personnel], days: int,
                             category: str, seed: int = None,
-                            C: 'ATCConstraints' = None,
+                            C: 'RosterConstraints' = None,
                             shifts: List[Shift] = None) -> RosterSolution:
     """
     Roster awal dengan STAGGERED CYCLE: tiap personel memulai siklus
@@ -1542,7 +1540,7 @@ def generate_initial_roster(personnel: List[ATCPersonnel], days: int,
     hari selalu ada personel yang tersedia untuk semua shift.
     """
     rng = random.Random(seed)
-    C   = C or ATCConstraints()
+    C   = C or RosterConstraints()
     sol = RosterSolution(days, personnel, category, shifts, C)
     shfs = sol.shifts()
     if not shfs or not personnel:
@@ -1551,8 +1549,8 @@ def generate_initial_roster(personnel: List[ATCPersonnel], days: int,
     min_g = C.min_rest_between_shifts
     n     = len(personnel)
 
-    # siklus per sektor agar tiap sektor tetap tercakup
-    sectors: Dict[str, List[ATCPersonnel]] = {}
+    # siklus per tim agar tiap tim tetap tercakup
+    sectors: Dict[str, List[Personnel]] = {}
     for p in personnel:
         sectors.setdefault(p.sector, []).append(p)
 
@@ -1598,6 +1596,6 @@ def generate_initial_roster(personnel: List[ATCPersonnel], days: int,
 
 _compute_protected_days = compute_protected_days
 _safe_to_assign         = safe_to_assign
-_get_max_consec         = lambda p: max_consec_for(p, ATCConstraints())
-_max_weekly_hours       = lambda p: max_weekly_for(p, ATCConstraints())
+_get_max_consec         = lambda p: max_consec_for(p, RosterConstraints())
+_max_weekly_hours       = lambda p: max_weekly_for(p, RosterConstraints())
 _weekly_hours_calc      = weekly_hours

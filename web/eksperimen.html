@@ -273,13 +273,13 @@ async function runExp() {
 
   try {
     // Dataset diambil dari endpoint demo agar identik dengan halaman utama
-    const dr = await fetch(`/api/demo?category=high&days=${days}&n=${npers}`);
+    const dr = await fetch(`/api/demo?days=${days}&n=${npers}`);
     const demo = await dr.json();
     let pers = demo.personnel || [];
     if (pers.length > npers) pers = pers.slice(0, npers);
 
     // Jumlah yang benar-benar dipakai bisa berbeda dari yang diminta
-    // (mis. dibatasi konfigurasi sektor). Perbedaan itu harus terlihat,
+    // (mis. dibatasi konfigurasi tim). Perbedaan itu harus terlihat,
     // bukan disembunyikan, karena mempengaruhi interpretasi hasil.
     if (pers.length !== npers) {
       addLog(`PERHATIAN: diminta ${npers} personel, tersedia ${pers.length}.`);
@@ -302,7 +302,7 @@ async function runExp() {
     ALL_RUNS = [];
     QUEUE = algos.map(a => ({
       algorithm: a,
-      category: 'high', days, month: '2026-04',
+      days, month: '2026-04',
       personnel: pers, scenarios: picked, algo_params: params
     }));
     QUEUE_TOTAL = QUEUE.length;

@@ -32,7 +32,7 @@ from app import app
 
 def main():
     ap = argparse.ArgumentParser(
-        description='Jalankan server ATC Rostering tanpa auto-reload')
+        description='Jalankan server AILO Rostering tanpa auto-reload')
     ap.add_argument('--host', default='0.0.0.0',
                     help='alamat bind (default: 0.0.0.0, dapat diakses dari LAN)')
     ap.add_argument('--port', type=int, default=5000)
@@ -40,7 +40,7 @@ def main():
 
     sep = '=' * 68
     print("\n%s" % sep)
-    print("  ATC ROSTERING SYSTEM - mode stabil (tanpa auto-reload)")
+    print("  AILO ROSTERING - mode stabil (tanpa auto-reload)")
     print("  %s" % ('-' * 64))
     print("  Buka: http://127.0.0.1:%d" % args.port)
     print()

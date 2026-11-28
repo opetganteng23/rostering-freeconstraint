@@ -23,11 +23,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env'))
 
 from core.config import (
-    CONSTRAINT_SCHEMA, WEIGHT_SCHEMA, SHIFT_SCHEMA, LOCATION_PRESETS,
+    CONSTRAINT_SCHEMA, WEIGHT_SCHEMA, SHIFT_SCHEMA,
     default_constraint_values, default_weight_values, sanitize_weights,
 )
 from core.constraints import (
-    ATCConstraints, ATCPersonnel, make_constraints, build_shifts, CODE_LABEL,
+    RosterConstraints, Personnel, make_constraints, build_shifts, CODE_LABEL,
     calibrate_normalization,
 )
 from core.harmony_search import HarmonySearchOptimizer
@@ -40,7 +40,9 @@ from core.ga import GeneticAlgorithmOptimizer
 from core.vns import VNSOptimizer
 from core.komodo import KomodoMlipirOptimizer
 from core.custom_rules import RulesStore, RuleError, TEMPLATES
-from core.rule_translator import translate_rule, TranslatorError, is_configured as translator_ready
+from core.rule_translator import (translate_rule, translate_pattern, TranslatorError,
+                                  is_configured as translator_ready)
+from core.patterns import PatternStore, PatternError, PARAMS as PATTERN_PARAMS, pattern_params
 from core.accounts import (
     UserStore, AccountError, public_user, ROLE_LABEL, RESET_TTL_HOURS,
     smtp_configured, send_reset_email,
@@ -77,6 +79,11 @@ RULES_FILE = os.environ.get('RULES_FILE') or os.path.join(
 rules_store = RulesStore(RULES_FILE)
 
 
+# Aturan bawaan yang khusus untuk tim dengan rotasi posisi di dalam shift.
+# Nonaktif bawaan; admin dapat menyalakannya dari panel Aturan bawaan.
+DEFAULT_OFF_RULES = ('tip_feasible',)
+
+
 class BuiltinRulesStore:
     """
     Pengaturan admin untuk aturan bawaan (WEIGHT_SCHEMA): aturan mana yang
@@ -95,8 +102,12 @@ class BuiltinRulesStore:
         except (OSError, ValueError):
             data = {}
         valid = {w['field'] for w in WEIGHT_SCHEMA}
-        return {'disabled': [k for k in data.get('disabled', []) if k in valid],
-                'hidden': bool(data.get('hidden', False))}
+        disabled = [k for k in data.get('disabled', []) if k in valid]
+        # Aturan opsional (mis. rotasi tugas aktif) nonaktif sampai admin
+        # menyalakannya. Diterapkan sekali, juga untuk file lama.
+        if not data.get('defaults_v2'):
+            disabled = sorted(set(disabled) | set(DEFAULT_OFF_RULES))
+        return {'disabled': disabled, 'hidden': bool(data.get('hidden', False))}
 
     def get(self) -> Dict[str, Any]:
         with self._lock:
@@ -113,6 +124,7 @@ class BuiltinRulesStore:
                 data['disabled'] = sorted({str(k) for k in disabled} & valid)
             if hidden is not None:
                 data['hidden'] = bool(hidden)
+            data['defaults_v2'] = True
             tmp = self.path + '.tmp'
             with open(tmp, 'w', encoding='utf-8') as fh:
                 json.dump(data, fh, ensure_ascii=False, indent=2)
@@ -123,6 +135,10 @@ class BuiltinRulesStore:
 BUILTIN_FILE = os.environ.get('BUILTIN_RULES_FILE') or os.path.join(
     os.path.dirname(os.path.abspath(__file__)), 'builtin_rules.json')
 builtin_store = BuiltinRulesStore(BUILTIN_FILE)
+
+PATTERNS_FILE = os.environ.get('PATTERNS_FILE') or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), 'patterns.json')
+pattern_store = PatternStore(PATTERNS_FILE)
 _jobs_lock = threading.Lock()
 
 
@@ -465,15 +481,15 @@ def _day_list(raw, days: int) -> List[int]:
     return sorted(set(out))
 
 
-def _build_personnel(personnel_data, category: str, days: int) -> List[ATCPersonnel]:
+def _build_personnel(personnel_data, category: str, days: int) -> List[Personnel]:
     out = []
     for i, p in enumerate(personnel_data):
-        out.append(ATCPersonnel(
+        out.append(Personnel(
             id            = str(p.get('id') or 'P%02d' % (i + 1)),
-            name          = str(p.get('name') or 'Controller %d' % (i + 1)),
+            name          = str(p.get('name') or 'Personel %d' % (i + 1)),
             category      = category,
-            ratings       = p.get('ratings') or ['TWR'],
-            sector        = str(p.get('sector') or (p.get('ratings') or ['TWR'])[0]),
+            ratings       = [str(r) for r in (p.get('ratings') or [])],
+            sector        = str(p.get('sector') or 'UMUM'),
             leave_days    = _day_list(p.get('leave_days'), days),
             permit_days   = _day_list(p.get('permit_days'), days),
             training_days = _day_list(p.get('training_days'), days),
@@ -510,7 +526,7 @@ def app_page():
 @app.route('/api/constraints/schema')
 def api_constraint_schema():
     """
-    Skema lengkap constraint + bobot + shift + preset lokasi.
+    Skema lengkap constraint + bobot + shift cadangan + parameter pola kerja.
     Web membangun form pengaturan secara otomatis dari sini, sehingga
     menambah constraint cukup dilakukan di core/config.py.
     """
@@ -518,7 +534,7 @@ def api_constraint_schema():
         'constraints': CONSTRAINT_SCHEMA,
         'weights':     WEIGHT_SCHEMA,
         'shifts':      SHIFT_SCHEMA,
-        'presets':     LOCATION_PRESETS,
+        'pattern_params': PATTERN_PARAMS,
         'defaults':    default_constraint_values(),
         'weight_defaults': default_weight_values(),
         'day_codes':   CODE_LABEL,
@@ -539,8 +555,40 @@ def api_algorithms():
 
 @app.route('/api/constraints')
 def api_constraints():
-    """Nilai constraint aktif (default dokumen)."""
+    """Nilai bawaan constraint."""
     return jsonify(default_constraint_values())
+
+
+def _run_config(data, admin: bool):
+    """
+    Tentukan profil, constraint, bobot, dan shift untuk satu job.
+
+    Sumber utama adalah pola kerja yang dipilih (data.pattern). Admin boleh
+    menimpa nilai constraint, bobot, dan jam shift dari panel lanjutan;
+    pengguna biasa selalu memakai nilai pola agar request manual tidak
+    dapat melewati UI.
+    """
+    pattern = pattern_store.resolve(str(data.get('pattern') or ''))
+    category = pattern['base']
+    values = dict(pattern.get('values') or {})
+    if admin and isinstance(data.get('constraints'), dict):
+        values.update(data['constraints'])
+    C = make_constraints(values)
+    weights = sanitize_weights(data.get('weights') if admin else None)
+    shift_payload = data.get('shifts') if admin and data.get('shifts') else pattern['shifts']
+    shifts = build_shifts(category, shift_payload, C)
+    return pattern, category, C, weights, shifts
+
+
+def _staffing_error(personnel, shifts, C, pattern):
+    teams = sorted({p.sector for p in personnel}) or ['UMUM']
+    need = len(shifts) * C.min_controllers_per_shift * len(teams)
+    if len(personnel) >= need:
+        return None
+    team_txt = ' x %d tim' % len(teams) if len(teams) > 1 else ''
+    return ('Butuh minimal %d personel untuk pola "%s" (%d shift x %d orang per shift%s). '
+            'Saat ini: %d personel.' % (need, pattern['name'], len(shifts),
+                                        C.min_controllers_per_shift, team_txt, len(personnel)))
 
 
 def _calibrate(personnel, days, category, C, weights, shifts, custom_rules=None,
@@ -635,7 +683,7 @@ def api_optimize():
     Mulai job optimisasi roster.
 
     Request JSON:
-      category    : 'high' | 'medium' | 'low'
+      pattern     : id pola kerja (lihat /api/patterns)
       days        : int (7-31)
       month       : 'YYYY-MM' (untuk penentuan akhir pekan)
       personnel   : [{id,name,ratings,sector,leave_days,permit_days,
@@ -648,28 +696,18 @@ def api_optimize():
     """
     data = request.json or {}
 
-    category = data.get('category', 'high')
     days     = max(7, min(31, int(data.get('days', 30))))
     month    = data.get('month', '2026-04')
 
-    # Constraint dan bobot adalah konfigurasi admin. Pengguna biasa selalu
-    # memakai nilai resmi agar request manual tidak dapat melewati UI.
-    C       = make_constraints(data.get('constraints') if _is_admin() else None)
-    weights = sanitize_weights(data.get('weights') if _is_admin() else None)
-    shifts  = build_shifts(category, data.get('shifts') if _is_admin() else None, C)
+    pattern, category, C, weights, shifts = _run_config(data, _is_admin())
 
     personnel = _build_personnel(data.get('personnel', []), category, days)
     if not personnel:
         return jsonify({'error': 'Tidak ada personel'}), 400
 
-    sectors    = sorted({p.sector for p in personnel}) or ['TWR']
-    min_needed = len(shifts) * C.min_controllers_per_shift * len(sectors)
-    if len(personnel) < min_needed:
-        return jsonify({'error': (
-            'Butuh minimal %d personel untuk kategori %s '
-            '(%d shift x %d min/shift x %d sektor). Saat ini: %d personel.'
-            % (min_needed, category.upper(), len(shifts),
-               C.min_controllers_per_shift, len(sectors), len(personnel)))}), 400
+    err = _staffing_error(personnel, shifts, C, pattern)
+    if err:
+        return jsonify({'error': err}), 400
 
     algo = data.get('algo_params', {}) if _is_admin() else {}
 
@@ -728,6 +766,7 @@ def api_optimize():
                 category=category, progress_callback=cb)
 
             stats = optimizer.get_statistics(best_sol)
+            stats['pattern_name'] = pattern['name']
 
             result = {
                 'roster':        {},
@@ -788,26 +827,18 @@ def api_compare():
     """
     data = request.json or {}
 
-    category = data.get('category', 'high')
     days     = max(7, min(31, int(data.get('days', 30))))
     month    = data.get('month', '2026-04')
 
-    C       = make_constraints(data.get('constraints'))
-    weights = sanitize_weights(data.get('weights'))
-    shifts  = build_shifts(category, data.get('shifts'), C)
+    pattern, category, C, weights, shifts = _run_config(data, True)
 
     personnel = _build_personnel(data.get('personnel', []), category, days)
     if not personnel:
         return jsonify({'error': 'Tidak ada personel'}), 400
 
-    sectors    = sorted({p.sector for p in personnel}) or ['TWR']
-    min_needed = len(shifts) * C.min_controllers_per_shift * len(sectors)
-    if len(personnel) < min_needed:
-        return jsonify({'error': (
-            'Butuh minimal %d personel untuk kategori %s '
-            '(%d shift x %d min/shift x %d sektor). Saat ini: %d personel.'
-            % (min_needed, category.upper(), len(shifts),
-               C.min_controllers_per_shift, len(sectors), len(personnel)))}), 400
+    err = _staffing_error(personnel, shifts, C, pattern)
+    if err:
+        return jsonify({'error': err}), 400
 
     algo = data.get('algo_params', {})
 
@@ -940,6 +971,7 @@ def api_compare():
                     'month':       month,
                     'days':        days,
                     'category':    category,
+                    'pattern_name': pattern['name'],
                     'personnel_count': len(personnel),
                     'custom_rules': _custom_rule_labels(custom_rules),
                 }
@@ -989,26 +1021,18 @@ def api_experiment():
     """
     data = request.json or {}
 
-    category = data.get('category', 'high')
     days     = max(7, min(31, int(data.get('days', 30))))
     month    = data.get('month', '2026-04')
 
-    C       = make_constraints(data.get('constraints'))
-    weights = sanitize_weights(data.get('weights'))
-    shifts  = build_shifts(category, data.get('shifts'), C)
+    pattern, category, C, weights, shifts = _run_config(data, True)
 
     personnel = _build_personnel(data.get('personnel', []), category, days)
     if not personnel:
         return jsonify({'error': 'Tidak ada personel'}), 400
 
-    sectors    = sorted({p.sector for p in personnel}) or ['TWR']
-    min_needed = len(shifts) * C.min_controllers_per_shift * len(sectors)
-    if len(personnel) < min_needed:
-        return jsonify({'error': (
-            'Butuh minimal %d personel untuk kategori %s '
-            '(%d shift x %d min/shift x %d sektor). Saat ini: %d personel.'
-            % (min_needed, category.upper(), len(shifts),
-               C.min_controllers_per_shift, len(sectors), len(personnel)))}), 400
+    err = _staffing_error(personnel, shifts, C, pattern)
+    if err:
+        return jsonify({'error': err}), 400
 
     algo = data.get('algo_params', {})
 
@@ -1138,6 +1162,7 @@ def api_experiment():
                     'month':       month,
                     'days':        days,
                     'category':    category,
+                    'pattern_name': pattern['name'],
                     'personnel_count': len(personnel),
                 }
 
@@ -1200,14 +1225,12 @@ def api_rules_translate():
     Terjemahkan teks aturan menjadi aturan terstruktur lewat Claude API.
     Belum disimpan: hasilnya ditampilkan dulu untuk dikonfirmasi admin.
 
-    Request JSON: { text, category, shifts: [...], personnel: [{id,name}] }
+    Request JSON: { text, pattern, shifts: [...], personnel: [{id,name}] }
     """
     data = request.json or {}
-    category = data.get('category', 'high')
-    C = make_constraints(None)
-    shifts = build_shifts(category, data.get('shifts'), C)
+    pattern, category, C, _w, shifts = _run_config(data, True)
     context = {
-        'category':  category,
+        'pattern':   pattern['name'],
         'shifts':    [s.to_dict() for s in shifts],
         'personnel': [{'id': str(p.get('id', '')), 'name': str(p.get('name', ''))}
                       for p in (data.get('personnel') or [])
@@ -1270,6 +1293,68 @@ def api_rules_delete(rid):
 
 
 
+# -- Pola kerja (preset) ---------------------------------------------
+
+def _pattern_out(p):
+    return dict(p, params=pattern_params(p))
+
+
+@app.route('/api/patterns')
+def api_patterns():
+    """Daftar pola kerja. Semua pengguna yang login dapat memilihnya."""
+    return jsonify({'patterns': [_pattern_out(p) for p in pattern_store.list()],
+                    'params': PATTERN_PARAMS,
+                    'translator': translator_ready()})
+
+
+@app.route('/api/patterns', methods=['POST'])
+@admin_required
+def api_patterns_create():
+    try:
+        p = pattern_store.create(request.get_json(silent=True) or {})
+    except PatternError as e:
+        return jsonify({'error': str(e)}), 400
+    return jsonify(_pattern_out(p)), 201
+
+
+@app.route('/api/patterns/<pid>', methods=['PUT'])
+@admin_required
+def api_patterns_update(pid):
+    try:
+        p = pattern_store.update(pid, request.get_json(silent=True) or {})
+    except PatternError as e:
+        return jsonify({'error': str(e)}), 400
+    return jsonify(_pattern_out(p))
+
+
+@app.route('/api/patterns/<pid>', methods=['DELETE'])
+@admin_required
+def api_patterns_delete(pid):
+    try:
+        pattern_store.delete(pid)
+    except PatternError as e:
+        return jsonify({'error': str(e)}), 400
+    return jsonify({'deleted': pid})
+
+
+@app.route('/api/patterns/translate', methods=['POST'])
+@admin_required
+def api_patterns_translate():
+    """Ubah penjelasan pola kerja (kalimat biasa) menjadi pola terstruktur.
+    Belum disimpan: admin memeriksa dan mengubahnya dulu."""
+    data = request.get_json(silent=True) or {}
+    try:
+        result = translate_pattern(data.get('text', ''))
+    except TranslatorError as e:
+        return jsonify({'error': str(e)}), 400
+    except Exception as e:
+        traceback.print_exc()
+        return jsonify({'error': 'Gagal memproses pola: %s' % e}), 500
+    if result.get('pattern'):
+        result['pattern'] = _pattern_out(result['pattern'])
+    return jsonify(result)
+
+
 @app.route('/api/builtin-rules')
 def api_builtin_rules():
     """Daftar aturan bawaan beserta status aktif dan status sembunyi."""
@@ -1296,45 +1381,25 @@ def api_builtin_rules_update():
 @app.route('/api/demo')
 def api_demo():
     """
-    Data demo. Untuk HIGH dibuat menyerupai JATSC dengan rating TWR,
-    lengkap dengan cuti yang sudah ditetapkan sebelum roster dibuat.
-
-    Parameter opsional ?preset=<nama> memakai sektor dari LOCATION_PRESETS
-    (mis. 'jatsc_twr_app' untuk skenario TWR + APP).
+    Data demo personel untuk pola kerja terpilih (?pattern=<id>), lengkap
+    dengan cuti yang sudah ditetapkan sebelum roster dibuat.
+    Jumlah personel dapat diminta lewat ?n=, bila tidak dihitung dari
+    kebutuhan personel pola tersebut.
     """
     import random as rnd
 
-    category = request.args.get('category', 'high')
-    days     = max(7, min(31, int(request.args.get('days', 30))))
-    preset   = LOCATION_PRESETS.get(request.args.get('preset', ''), None)
-
-    # Jumlah personel dapat diminta secara eksplisit lewat ?n=.
-    # Bila tidak diberikan, jumlahnya dihitung dari konfigurasi staffing.
+    days = max(7, min(31, int(request.args.get('days', 30))))
+    pattern, category, C, _w, shifts = _run_config(
+        {'pattern': request.args.get('pattern', '')}, False)
     try:
         want_total = int(request.args.get('n', 0))
     except (TypeError, ValueError):
         want_total = 0
 
-    C        = ATCConstraints()
-    shifts   = build_shifts(category, None, C)
-    # Implementasi tahap ini: rating/sektor TWR saja. Multi-sektor tetap
-    # didukung mesin - aktifkan lewat ?preset=jatsc_twr_app bila diperlukan.
-    sectors  = (preset or {}).get('sectors') or ['TWR']
-
-    # Sediakan personel cukup longgar di atas minimum
+    sectors = ['UMUM']
     per_sector = len(shifts) * max(C.target_controllers_per_shift,
                                    C.min_controllers_per_shift) + len(shifts) * 2
-
-    if want_total > 0:
-        # Jumlah yang diminta dibagi rata antar sektor. Pembagian tidak
-        # selalu bulat, sehingga sisa dibagikan ke sektor-sektor pertama
-        # agar totalnya tepat sama dengan yang diminta.
-        n_sec = max(1, len(sectors))
-        base, extra = divmod(want_total, n_sec)
-        per_sector_list = [base + (1 if i < extra else 0)
-                           for i in range(n_sec)]
-    else:
-        per_sector_list = [per_sector] * len(sectors)
+    per_sector_list = [want_total if want_total > 0 else per_sector]
 
     rnd.seed(42)
 
@@ -1371,7 +1436,7 @@ def api_demo():
             personnel.append({
                 'id':            'P%02d' % idx,
                 'name':          '%s %s' % (rnd.choice(first), rnd.choice(last)),
-                'ratings':       [sec],
+                'ratings':       [],
                 'sector':        sec,
                 'leave_days':    leave,
                 'permit_days':   permit,
@@ -1379,8 +1444,8 @@ def api_demo():
                 'sick_days':     [],
             })
 
-    return jsonify({'personnel': personnel, 'category': category,
-                    'days': days, 'sectors': sectors})
+    return jsonify({'personnel': personnel, 'pattern': pattern['id'],
+                    'days': days})
 
 
 if __name__ == '__main__':

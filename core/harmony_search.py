@@ -1,5 +1,5 @@
 """
-Harmony Search Algorithm (HSA) untuk rostering ATC.
+Harmony Search Algorithm (HSA) untuk rostering shift kerja.
 
 Geem, Kim & Loganathan (2001). A New Heuristic Optimization Algorithm:
 Harmony Search. Simulation, 76(2), 60-68.
@@ -22,7 +22,7 @@ import random
 from typing import List, Tuple, Dict, Any
 
 from .constraints import (
-    ATCConstraints, ATCPersonnel, RosterSolution, Shift,
+    RosterConstraints, Personnel, RosterSolution, Shift,
     NON_WORK, OFF, LEAVE, PERMIT, TRAINING, SICK, LOCKED_CODES,
     ConstraintEvaluator, build_shifts,
     generate_initial_roster, full_repair,
@@ -37,7 +37,7 @@ class HarmonySearchOptimizer:
     label = 'Harmony Search Algorithm'
 
     def __init__(self,
-                 constraints:       ATCConstraints = None,
+                 constraints:       RosterConstraints = None,
                  weights:           Dict[str, float] = None,
                  hms:               int   = 20,
                  hmcr:              float = 0.90,
@@ -55,7 +55,7 @@ class HarmonySearchOptimizer:
                  first_weekday:     int   = 0,
                  shifts:            List[Shift] = None):
 
-        self.C    = constraints or ATCConstraints()
+        self.C    = constraints or RosterConstraints()
         self.eval = ConstraintEvaluator(self.C, weights, first_weekday)
         self.shifts_override = shifts
 
@@ -488,7 +488,7 @@ class HarmonySearchOptimizer:
         """
         C       = self.C
         shifts  = sol.shifts()
-        sectors = sorted({p.sector for p in sol.personnel}) or ['TWR']
+        sectors = sorted({p.sector for p in sol.personnel}) or ['UMUM']
         by_id   = {p.id: p for p in sol.personnel}
         changed = False
         best_sc = cur_sc
@@ -548,7 +548,7 @@ class HarmonySearchOptimizer:
     # MAIN LOOP
     # ==============================================================
 
-    def optimize(self, personnel: List[ATCPersonnel], days: int,
+    def optimize(self, personnel: List[Personnel], days: int,
                  category: str, progress_callback=None
                  ) -> Tuple[RosterSolution, List[float]]:
 
@@ -563,21 +563,20 @@ class HarmonySearchOptimizer:
         self.converged_at        = 0
 
         shifts = self.shifts_override or build_shifts(category, None, self.C)
-        sectors = sorted({p.sector for p in personnel}) or ['TWR']
+        sectors = sorted({p.sector for p in personnel}) or ['UMUM']
         min_needed = len(shifts) * self.C.min_controllers_per_shift * len(sectors)
         if len(personnel) < min_needed:
             raise ValueError(
-                "Butuh minimal %d personel (%d shift x %d min/shift x %d sektor). "
+                "Butuh minimal %d personel (%d shift x %d min/shift x %d tim). "
                 "Tersedia: %d." % (min_needed, len(shifts),
                                    self.C.min_controllers_per_shift,
                                    len(sectors), len(personnel)))
 
         sep = '=' * 68
         print("\n%s" % sep)
-        print("  HARMONY SEARCH ALGORITHM - ATC Rostering")
-        print("  AirNav Indonesia - Fatigue Management 2025-2029")
+        print("  HARMONY SEARCH ALGORITHM - AILO Rostering")
         print("  %s" % ('-' * 64))
-        print("  Personel: %d  |  Hari: %d  |  Kategori: %s  |  Sektor: %s"
+        print("  Personel: %d  |  Hari: %d  |  Profil: %s  |  Tim: %s"
               % (len(personnel), days, category.upper(), ', '.join(sectors)))
         print("  HMS=%d  HMCR=%.2f->%.2f  PAR=%.2f->%.2f  NI=%d"
               % (self.HMS, self._hmcr_init, self._hmcr_max,
@@ -727,7 +726,7 @@ class HarmonySearchOptimizer:
         fitness, violations = self.eval.evaluate(sol)
         summary = self.eval.summarize(violations)
         shifts  = sol.shifts()
-        sectors = sorted({p.sector for p in sol.personnel}) or ['TWR']
+        sectors = sorted({p.sector for p in sol.personnel}) or ['UMUM']
 
         hard = sum(summary.get(k, 0) for k in self.eval.HARD_KEYS)
         soft = sum(summary.get(k, 0) for k in self.eval.SOFT_KEYS)
@@ -762,7 +761,7 @@ class HarmonySearchOptimizer:
             for s in shifts
         }
 
-        # staffing harian (total & per sektor)
+        # staffing harian (total & per tim)
         daily = []
         for d in range(sol.days):
             row: Dict[str, Any] = {'day': d + 1}

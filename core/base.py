@@ -1,5 +1,5 @@
 """
-Fondasi bersama untuk seluruh optimizer rostering ATC.
+Fondasi bersama untuk seluruh optimizer rostering shift kerja.
 
 Semua algoritma pembanding (HSA, GA, NSGA-II, KMA, VNS) memakai:
   - representasi solusi yang sama  : RosterSolution
@@ -15,7 +15,7 @@ import random
 from typing import List, Tuple, Dict
 
 from .constraints import (
-    ATCConstraints, ATCPersonnel, RosterSolution, Shift,
+    RosterConstraints, Personnel, RosterSolution, Shift,
     NON_WORK, OFF,
     ConstraintEvaluator, build_shifts,
     generate_initial_roster, full_repair,
@@ -37,7 +37,7 @@ class BaseOptimizer:
     label = 'Base Optimizer'
 
     def __init__(self,
-                 constraints:    ATCConstraints = None,
+                 constraints:    RosterConstraints = None,
                  weights:        Dict[str, float] = None,
                  ni:             int = 400,
                  target_fitness: float = 0.999,
@@ -49,7 +49,7 @@ class BaseOptimizer:
                  custom_rules:   List[Dict] = None,
                  disabled_keys:  List[str] = None):
 
-        self.C    = constraints or ATCConstraints()
+        self.C    = constraints or RosterConstraints()
         # Mode fitness dan skala kalibrasi diteruskan ke evaluator. Karena
         # seluruh algoritma memakai kelas evaluator yang sama, nilai yang
         # sama di sini menjamin fitness tetap sebanding antar algoritma.
@@ -125,17 +125,17 @@ class BaseOptimizer:
     # VALIDASI & PERSIAPAN
     # ==============================================================
 
-    def _prepare(self, personnel: List[ATCPersonnel], days: int, category: str):
+    def _prepare(self, personnel: List[Personnel], days: int, category: str):
         """Validasi kecukupan personel dan reset riwayat. Dipanggil di awal optimize()."""
         if self.seed is not None:
             random.seed(self.seed)
 
         shifts  = self.shifts_override or build_shifts(category, None, self.C)
-        sectors = sorted({p.sector for p in personnel}) or ['TWR']
+        sectors = sorted({p.sector for p in personnel}) or ['UMUM']
         min_needed = len(shifts) * self.C.min_controllers_per_shift * len(sectors)
         if len(personnel) < min_needed:
             raise ValueError(
-                "Butuh minimal %d personel (%d shift x %d min/shift x %d sektor). "
+                "Butuh minimal %d personel (%d shift x %d min/shift x %d tim). "
                 "Tersedia: %d." % (min_needed, len(shifts),
                                    self.C.min_controllers_per_shift,
                                    len(sectors), len(personnel)))
@@ -193,7 +193,7 @@ class BaseOptimizer:
             seed=seed if seed is not None else random.randint(1, 10 ** 6),
             C=self.C, shifts=self.shifts_override)
 
-    def allowed_shifts_at(self, sol: RosterSolution, p: ATCPersonnel,
+    def allowed_shifts_at(self, sol: RosterSolution, p: Personnel,
                           d: int) -> List[str]:
         """
         Daftar shift yang boleh ditempatkan pada (personel p, hari d)
@@ -257,7 +257,7 @@ class BaseOptimizer:
         Uniform crossover per personel.
 
         Jadwal satu personel diwarisi utuh dari salah satu induk, bukan
-        dipotong per hari. Alasannya: constraint ATC (hari kerja berturut,
+        dipotong per hari. Alasannya: constraint kerja shift (hari kerja berturut,
         jeda antar shift, aturan dinas malam) bersifat berurutan sepanjang
         baris personel, sehingga memotong di tengah baris hampir selalu
         merusak pola yang sudah valid.
@@ -282,7 +282,7 @@ class BaseOptimizer:
 
     def most_needed_shift(self, allowed: List[str], sol: RosterSolution,
                           d: int, sector: str) -> str:
-        """Pilih shift yang paling kekurangan orang pada hari d di sektor tsb."""
+        """Pilih shift yang paling kekurangan orang pada hari d di tim tsb."""
         counts = _day_counts(sol, d, sector)
         return min(allowed, key=lambda s: counts.get(s, 0))
 

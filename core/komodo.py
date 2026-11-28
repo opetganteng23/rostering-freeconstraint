@@ -1,5 +1,5 @@
 """
-Komodo Mlipir Algorithm (KMA) untuk rostering ATC.
+Komodo Mlipir Algorithm (KMA) untuk rostering shift kerja.
 
 Suyanto, Ariyanto & Ariyanto (2022). Komodo Mlipir Algorithm.
 Applied Soft Computing, 114, 108043.
@@ -23,7 +23,7 @@ masing dengan strategi gerakan berbeda:
 ADAPTASI KE RUANG DISKRIT
 -------------------------
 KMA asli bekerja pada vektor bilangan real, dengan gerakan berupa
-penjumlahan vektor w = r*(k_j - k_i). Roster ATC adalah matriks kategorikal
+penjumlahan vektor w = r*(k_j - k_i). Roster adalah matriks kategorikal
 (shift ID per personel per hari), sehingga "selisih dua posisi" tidak
 terdefinisi secara aritmetika.
 
@@ -41,7 +41,7 @@ from typing import List, Tuple, Dict
 
 from .base import BaseOptimizer
 from .constraints import (
-    ATCPersonnel, RosterSolution,
+    Personnel, RosterSolution,
     NON_WORK, OFF,
     full_repair, compute_protected_days, safe_to_assign,
 )
@@ -342,7 +342,7 @@ class KomodoMlipirOptimizer(BaseOptimizer):
     # MAIN LOOP
     # ==============================================================
 
-    def optimize(self, personnel: List[ATCPersonnel], days: int,
+    def optimize(self, personnel: List[Personnel], days: int,
                  category: str, progress_callback=None
                  ) -> Tuple[RosterSolution, List[float]]:
 
@@ -351,9 +351,9 @@ class KomodoMlipirOptimizer(BaseOptimizer):
 
         sep = '=' * 68
         print("\n%s" % sep)
-        print("  KOMODO MLIPIR ALGORITHM - ATC Rostering")
+        print("  KOMODO MLIPIR ALGORITHM - AILO Rostering")
         print("  %s" % ('-' * 64))
-        print("  Personel: %d  |  Hari: %d  |  Kategori: %s"
+        print("  Personel: %d  |  Hari: %d  |  Profil: %s"
               % (len(personnel), days, category.upper()))
         print("  POP=%d  p=%.2f (big male)  d=%.2f (mlipir rate)  Iterasi=%d"
               % (self.POP, self.P, self.D, self.NI))

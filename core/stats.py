@@ -21,7 +21,7 @@ def build_statistics(evaluator: ConstraintEvaluator,
     fitness, violations = evaluator.evaluate(sol)
     summary = evaluator.summarize(violations)
     shifts  = sol.shifts()
-    sectors = sorted({p.sector for p in sol.personnel}) or ['TWR']
+    sectors = sorted({p.sector for p in sol.personnel}) or ['UMUM']
 
     hard = sum(summary.get(k, 0) for k in evaluator.HARD_KEYS)
     soft = sum(summary.get(k, 0) for k in evaluator.SOFT_KEYS)
@@ -59,7 +59,7 @@ def build_statistics(evaluator: ConstraintEvaluator,
         for s in shifts
     }
 
-    # staffing harian (total & per sektor)
+    # staffing harian (total & per tim)
     daily = []
     for d in range(sol.days):
         row: Dict[str, Any] = {'day': d + 1}

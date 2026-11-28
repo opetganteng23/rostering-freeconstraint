@@ -1,6 +1,6 @@
-# Deploy - ATC Rostering System
+# Deploy - AILO Rostering
 
-Aplikasi Flask. Tidak menulis apa pun ke disk saat berjalan.
+Aplikasi Flask. Akun, pola kerja, dan aturan disimpan sebagai file JSON di folder aplikasi (users.json, patterns.json, rules.json, builtin_rules.json); ikutkan file ini saat membuat cadangan.
 
 ## Jalankan lokal
 
@@ -29,37 +29,37 @@ bagian *Bila RAM 512 MB* di bawah.
 
 ```bash
 sudo apt update && sudo apt install -y python3-venv python3-pip nginx git
-sudo useradd --system --create-home --home-dir /opt/atc-rostering atc
+sudo useradd --system --create-home --home-dir /opt/ailo-rostering ailo
 ```
 
 ## 2. Ambil kode
 
 ```bash
-sudo -u atc git clone <URL-REPO-ANDA> /opt/atc-rostering
-cd /opt/atc-rostering
+sudo -u ailo git clone <URL-REPO-ANDA> /opt/ailo-rostering
+cd /opt/ailo-rostering
 ```
 
 ## 3. Virtualenv dan dependensi
 
 ```bash
-sudo -u atc python3 -m venv /opt/atc-rostering/venv
-sudo -u atc /opt/atc-rostering/venv/bin/pip install -r requirements.txt
+sudo -u ailo python3 -m venv /opt/ailo-rostering/venv
+sudo -u ailo /opt/ailo-rostering/venv/bin/pip install -r requirements.txt
 ```
 
 Uji cepat sebelum lanjut:
 
 ```bash
-sudo -u atc /opt/atc-rostering/venv/bin/python -c "from app import app; print('OK')"
+sudo -u ailo /opt/ailo-rostering/venv/bin/python -c "from app import app; print('OK')"
 ```
 
 ## 4. Jalankan sebagai service
 
-Buat file `.env` di `/opt/atc-rostering` (file ini tidak boleh di-commit
+Buat file `.env` di `/opt/ailo-rostering` (file ini tidak boleh di-commit
 ke GitHub) berdasarkan `.env.example`:
 
 ```bash
-sudo -u atc cp /opt/atc-rostering/.env.example /opt/atc-rostering/.env
-sudo -u atc nano /opt/atc-rostering/.env
+sudo -u ailo cp /opt/ailo-rostering/.env.example /opt/ailo-rostering/.env
+sudo -u ailo nano /opt/ailo-rostering/.env
 ```
 
 Isi `ADMIN_USERNAME`, `ADMIN_PASSWORD`, serta `FLASK_SECRET_KEY` dengan
@@ -67,13 +67,13 @@ nilai milik Anda. Username dan password ini membuka menu
 Perbandingan, Eksperimen, serta perubahan parameter dan bobot penalti.
 
 ```bash
-sudo cp deploy/atc-rostering.service /etc/systemd/system/
+sudo cp deploy/ailo-rostering.service /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now atc-rostering
-sudo systemctl status atc-rostering
+sudo systemctl enable --now ailo-rostering
+sudo systemctl status ailo-rostering
 ```
 
-Log: `sudo journalctl -u atc-rostering -f`
+Log: `sudo journalctl -u ailo-rostering -f`
 
 ## 5. Reverse proxy
 
@@ -81,8 +81,8 @@ Ganti `CONTOH.DOMAIN.ANDA` di berkas konfigurasi dengan domain atau IP
 VPS Anda, lalu:
 
 ```bash
-sudo cp deploy/nginx-atc-rostering.conf /etc/nginx/sites-available/atc-rostering
-sudo ln -s /etc/nginx/sites-available/atc-rostering /etc/nginx/sites-enabled/
+sudo cp deploy/nginx-ailo-rostering.conf /etc/nginx/sites-available/ailo-rostering
+sudo ln -s /etc/nginx/sites-available/ailo-rostering /etc/nginx/sites-enabled/
 sudo rm -f /etc/nginx/sites-enabled/default
 sudo nginx -t && sudo systemctl reload nginx
 ```
@@ -115,10 +115,10 @@ otomatis. Lewati langkah ini bila hanya memakai IP.
 ## Memperbarui aplikasi
 
 ```bash
-cd /opt/atc-rostering
-sudo -u atc git pull
-sudo -u atc venv/bin/pip install -r requirements.txt
-sudo systemctl restart atc-rostering
+cd /opt/ailo-rostering
+sudo -u ailo git pull
+sudo -u ailo venv/bin/pip install -r requirements.txt
+sudo systemctl restart ailo-rostering
 ```
 
 Restart menghapus seluruh job yang sedang berjalan - lihat CATATAN SKALA.

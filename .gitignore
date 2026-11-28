@@ -39,3 +39,7 @@ venv/
 
 # Log skrip operasional Windows
 logs/
+
+# Pola kerja yang dibuat admin (data operasional)
+patterns.json
+patterns.json.tmp

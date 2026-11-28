@@ -1,5 +1,5 @@
 """
-Genetic Algorithm (GA) klasik untuk rostering ATC.
+Genetic Algorithm (GA) klasik untuk rostering shift kerja.
 
 Holland (1975). Adaptation in Natural and Artificial Systems.
 Goldberg (1989). Genetic Algorithms in Search, Optimization and
@@ -38,7 +38,7 @@ import time
 from typing import List, Tuple, Dict
 
 from .base import BaseOptimizer
-from .constraints import ATCPersonnel, RosterSolution
+from .constraints import Personnel, RosterSolution
 
 
 class GeneticAlgorithmOptimizer(BaseOptimizer):
@@ -140,7 +140,7 @@ class GeneticAlgorithmOptimizer(BaseOptimizer):
     # MAIN LOOP
     # ==============================================================
 
-    def optimize(self, personnel: List[ATCPersonnel], days: int,
+    def optimize(self, personnel: List[Personnel], days: int,
                  category: str, progress_callback=None
                  ) -> Tuple[RosterSolution, List[float]]:
 
@@ -149,9 +149,9 @@ class GeneticAlgorithmOptimizer(BaseOptimizer):
 
         sep = '=' * 68
         print("\n%s" % sep)
-        print("  GENETIC ALGORITHM (KLASIK) - ATC Rostering")
+        print("  GENETIC ALGORITHM (KLASIK) - AILO Rostering")
         print("  %s" % ('-' * 64))
-        print("  Personel: %d  |  Hari: %d  |  Kategori: %s"
+        print("  Personel: %d  |  Hari: %d  |  Profil: %s"
               % (len(personnel), days, category.upper()))
         print("  POP=%d  Pc=%.2f  Pm=%.2f  Turnamen=%d  Elit=%d  Generasi=%d"
               % (self.POP, self.PC, self.PM, self.TK, self.ELITE, self.NI))

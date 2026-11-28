@@ -1,5 +1,5 @@
 """
-NSGA-II (Non-dominated Sorting Genetic Algorithm II) untuk rostering ATC.
+NSGA-II (Non-dominated Sorting Genetic Algorithm II) untuk rostering shift kerja.
 
 Deb, Pratap, Agarwal & Meyarivan (2002). A Fast and Elitist Multiobjective
 Genetic Algorithm: NSGA-II. IEEE Transactions on Evolutionary Computation,
@@ -32,7 +32,7 @@ from typing import List, Tuple, Dict
 
 from .base import BaseOptimizer
 from .constraints import (
-    ATCPersonnel, RosterSolution,
+    Personnel, RosterSolution,
     NON_WORK, OFF,
     full_repair, compute_protected_days, safe_to_assign,
 )
@@ -224,7 +224,7 @@ class NSGA2Optimizer(BaseOptimizer):
     # MAIN LOOP
     # ==============================================================
 
-    def optimize(self, personnel: List[ATCPersonnel], days: int,
+    def optimize(self, personnel: List[Personnel], days: int,
                  category: str, progress_callback=None
                  ) -> Tuple[RosterSolution, List[float]]:
 
@@ -233,9 +233,9 @@ class NSGA2Optimizer(BaseOptimizer):
 
         sep = '=' * 68
         print("\n%s" % sep)
-        print("  NSGA-II - ATC Rostering (Multi-Objective)")
+        print("  NSGA-II - AILO Rostering (Multi-Objective)")
         print("  %s" % ('-' * 64))
-        print("  Personel: %d  |  Hari: %d  |  Kategori: %s"
+        print("  Personel: %d  |  Hari: %d  |  Profil: %s"
               % (len(personnel), days, category.upper()))
         print("  POP=%d  Pc=%.2f  Pm=%.2f  Generasi=%d"
               % (self.POP, self.PC, self.PM, self.NI))

@@ -688,10 +688,43 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0
 .bi-row .rule-tag{flex-shrink:0;width:76px;text-align:center}
 #builtin-list{margin-bottom:12px}
 .count-pill:empty{display:none}
-/* Sektor & rating adalah data internal; tidak relevan untuk rostering umum */
+/* Tim & keahlian adalah data internal; disembunyikan dari form */
 .pf-internal{display:none!important}
 /* Saat aturan bawaan disembunyikan, pengguna biasa tidak melihat ringkasannya */
 body.builtin-hidden:not(.is-admin) #cat-cbox{display:none}
+
+/* Pola kerja */
+.pat-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.pat-tabs .cat-btn{flex:1 1 auto;min-width:92px;padding:9px 12px;text-transform:none;letter-spacing:0}
+.pat-tabs .cat-btn.active{background:var(--brand-soft,#e8f3f6);border-color:#9fd3df;color:var(--acc)}
+.pat-desc{font-size:12px;color:var(--tx3);margin:8px 0 10px;line-height:1.5}
+.pat-mgr-btn{margin-top:10px;width:100%}
+.pat-mgr{margin-top:12px;border:1px solid var(--bdr);border-radius:12px;padding:12px;background:#fbfcfe}
+.pm-head{font-size:12.5px;font-weight:650;color:var(--tx);margin:2px 0 8px}
+.pm-btns{display:flex;gap:6px;margin-top:6px}
+.pm-btns .btn{flex:1}
+.pm-sep{height:1px;background:var(--bdr);margin:14px 0 12px}
+.pm-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--bdr);
+  border-radius:10px;margin-top:6px;background:#fff;font-size:12.5px}
+.pm-item .nm{flex:1;min-width:0}
+.pm-item .nm b{display:block;font-weight:600;color:var(--tx)}
+.pm-item .nm small{color:var(--tx3)}
+.pm-item .btn{padding:5px 9px;font-size:11.5px}
+.pe{border:1px solid #b8dbe4;border-radius:12px;padding:12px;background:#fff;margin-top:10px}
+.pe .fg{margin-bottom:8px}
+.pe-sh{display:grid;grid-template-columns:1fr 78px 78px 26px;gap:5px;align-items:center;margin-top:5px}
+.pe-sh input{padding:6px 7px;font-size:12px;min-width:0}
+.pe-sh .x{border:none;background:none;color:var(--tx3);cursor:pointer;font-size:16px;line-height:1}
+.pe-sh .x:hover{color:var(--red)}
+.pe-sh.hd{font-size:11px;color:var(--tx3);margin-top:8px}
+.pe-night{font-size:10.5px;color:#6d28d9;font-weight:600}
+.pe-params{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;margin-top:10px}
+.pe-params label{font-size:11px;line-height:1.3}
+.pe-params input{padding:6px 8px;font-size:12px;width:100%}
+.pe .ra{display:flex;gap:6px;margin-top:12px}
+.pe .ra .btn{flex:1}
+.pat-msg{font-size:12px;margin-top:8px;color:var(--tx2);line-height:1.5}
+.pat-msg.warn{color:#b45309}
 </style>
 </head>
 <body data-auth="user">
@@ -706,17 +739,30 @@ body.builtin-hidden:not(.is-admin) #cat-cbox{display:none}
 <!-- ════ SIDEBAR ════ -->
 <aside class="sidebar">
 
-  <!-- Kategori -->
+  <!-- Pola kerja -->
   <div class="sec">
-    <div class="sec-title"><span class="step-n">1</span> Kategori &amp; periode</div>
-    <label class="sub-l">Kategori operasional</label>
-    <div class="cat-tabs">
-      <button class="cat-btn" data-cat="high"   onclick="setCat('high')">HIGH</button>
-      <button class="cat-btn active" data-cat="medium" onclick="setCat('medium')">MEDIUM</button>
-      <button class="cat-btn" data-cat="low"    onclick="setCat('low')">LOW</button>
-    </div>
+    <div class="sec-title"><span class="step-n">1</span> Pola kerja &amp; periode</div>
+    <label class="sub-l">Pola kerja</label>
+    <div class="pat-tabs" id="pat-tabs"></div>
+    <div class="pat-desc" id="pat-desc"></div>
     <div class="cbox" id="cat-cbox">
       <div id="constraint-summary"></div>
+    </div>
+    <button class="btn btn-sm pat-mgr-btn admin-only" onclick="togglePatMgr()">
+      <i data-icon="settings-2" data-size="15"></i> Kelola pola kerja</button>
+    <div class="pat-mgr admin-only" id="pat-mgr" hidden>
+      <div class="pm-head">Buat pola dengan kalimat biasa</div>
+      <textarea id="pat-text" class="rule-ta" rows="3" maxlength="2000"
+        placeholder="Contoh: Tim keamanan kerja 2 shift 12 jam, siang 07.00 sampai 19.00 dan malam 19.00 sampai 07.00, minimal 2 orang per shift."></textarea>
+      <div class="pm-btns">
+        <button class="btn btn-sm" id="pat-tr-btn" onclick="translatePattern()"><i data-icon="wand-sparkles" data-size="15"></i> Proses pola</button>
+        <button class="btn btn-sm" onclick="editPattern(null)"><i data-icon="plus" data-size="15"></i> Buat manual</button>
+      </div>
+      <div id="pat-msg"></div>
+      <div id="pat-editor"></div>
+      <div class="pm-sep"></div>
+      <div class="pm-head">Pola tersimpan</div>
+      <div id="pat-list"></div>
     </div>
 
     <!-- Konfigurasi -->
@@ -729,7 +775,7 @@ body.builtin-hidden:not(.is-admin) #cat-cbox{display:none}
     </div>
     <div class="info-box" id="min-hint">
       Butuh minimal <strong id="min-n">12</strong> personel aktif
-      agar setiap shift mendapat ≥ 6 orang.
+      agar setiap shift terisi minimal <strong id="min-per">3</strong> orang.
     </div>
   </div>
 
@@ -742,13 +788,9 @@ body.builtin-hidden:not(.is-admin) #cat-cbox{display:none}
     <div class="pfilter">
       <input type="search" id="p-search" placeholder="Cari nama / ID…"
              oninput="applyPFilter()">
-      <!-- Tahap ini hanya rating TWR, jadi filter sektor disembunyikan.
-           Otomatis muncul kembali bila ada lebih dari satu sektor. -->
+      <!-- Filter tim hanya muncul bila personel berasal dari lebih dari satu tim. -->
       <select id="p-sector" onchange="applyPFilter()" style="display:none">
-        <option value="">Semua sektor</option>
-        <option value="TWR">TWR</option>
-        <option value="APP">APP</option>
-        <option value="ACC">ACC</option>
+        <option value="">Semua tim</option>
       </select>
       <select id="p-limit" onchange="applyPFilter()">
         <option value="5">5</option>
@@ -820,23 +862,8 @@ body.builtin-hidden:not(.is-admin) #cat-cbox{display:none}
 
   <details class="adv admin-only">
     <summary><i data-icon="settings" data-size="16"></i> Pengaturan lanjutan
-      <span class="adv-sub">Jam shift, nilai constraint, bobot</span>
+      <span class="adv-sub">Nilai aturan dan bobot</span>
       <i data-icon="chevron-down" data-size="16" class="adv-chev"></i></summary>
-  <!-- Definisi Shift (editable) -->
-  <div class="sec admin-config">
-    <div class="sec-title"><i data-icon="clock" data-size="16"></i> Jam shift</div>
-    <div class="cst-group" id="shift-group">
-      <div class="cst-head" onclick="this.parentNode.classList.toggle('closed')">
-        Definisi shift <span class="chev"><i data-icon="chevron-down" data-size="15"></i></span>
-      </div>
-      <div class="cst-body" id="shift-body"></div>
-    </div>
-    <div class="info-box" style="font-size:9.5px">
-      Ubah jam mulai/selesai tiap shift. Titik ungu menandai shift yang
-      masuk <strong>rentang shift malam</strong>.
-    </div>
-  </div>
-
   <!-- Constraint (editable dari web) -->
   <div class="sec admin-config">
     <div class="sec-title">
@@ -850,8 +877,8 @@ body.builtin-hidden:not(.is-admin) #cat-cbox{display:none}
     </div>
     <div id="cst-list"></div>
     <div class="info-box" style="font-size:9.5px">
-      Angka di atas adalah nilai bawaan aturan kerja. Nilai dapat diubah langsung
-      di sini tanpa mengubah kodingan. Arahkan kursor ke label untuk melihat rujukannya.
+      Angka di atas mengikuti pola kerja yang dipilih dan hanya berlaku untuk
+      penyusunan kali ini. Untuk mengubah pola secara permanen, pakai Kelola pola kerja.
     </div>
   </div>
 
@@ -1037,7 +1064,7 @@ body.builtin-hidden:not(.is-admin) #cat-cbox{display:none}
   <div class="tp active" id="tab-roster">
     <div class="empty" id="empty">
       <div class="e-title">Roster belum dibuat</div>
-      <div class="e-sub">Tambahkan personel, pilih kategori, atur parameter algoritma,
+      <div class="e-sub">Pilih pola kerja, tambahkan personel, atur parameter algoritma,
         lalu klik <strong>Susun roster</strong>.</div>
       <div id="logwrap" style="display:none;width:100%;max-width:560px">
         <div class="logbox" id="logbox"></div>
@@ -1154,18 +1181,14 @@ body.builtin-hidden:not(.is-admin) #cat-cbox{display:none}
 const RUN_LABEL = Icons.svg('play', 18) + ' Susun roster';
 const S = {
   cat:'high', result:null, jobId:null, poll:null,
+  patterns:[], patternId:'', patEdit:null,
   admin:false,
   schema:null,        // skema constraint dari server
-  shifts:{},          // definisi shift per kategori (editable)
+  shifts:{},          // shift pola kerja aktif, dikunci per profil internal
   pShown:0,           // jumlah kartu personel yang sedang ditampilkan
   pLimit:null,        // nilai dropdown "tampilkan" yang terakhir dipakai
 };
 
-const CAT = {
-  high:  {s:'5 shift (S1-S5)', d:'6-8 jam (malam ≤10)', c:'5 hari', w:'40 jam', t:'2 jam', ns:5},
-  medium:{s:'2 shift (S1-S2)', d:'9 jam',               c:'6 hari', w:'60 jam', t:'3 jam', ns:2},
-  low:   {s:'1 shift (S1)',    d:'12 jam',              c:'6 hari', w:'60 jam', t:'4 jam', ns:1},
-};
 
 /* Warna WAJIB sama dengan .cell-* di CSS agar legenda, grafik, dan sel
    roster konsisten. Ubah di kedua tempat bila ingin mengganti palet. */
@@ -1187,7 +1210,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadAlgorithms();
   loadRules();
   loadBuiltin();
-  setCat('high');
+  await loadPatterns();
   loadDemo();
   // Navigasi atas: Penjadwalan / Perbandingan berpindah mode tanpa memuat ulang
   document.getElementById('nav-roster')?.addEventListener('click', e => { e.preventDefault(); setMode('roster'); });
@@ -1272,26 +1295,59 @@ function applyAdminState() {
   if (typeof renderRules === 'function') renderRules();
 }
 
-// ── CATEGORY ──────────────────────────────────────────
-function setCat(c) {
-  S.cat = c;
-  document.querySelectorAll('.cat-btn').forEach(b => b.classList.toggle('active', b.dataset.cat===c));
+// ── POLA KERJA ────────────────────────────────────────
+function curPattern() {
+  return S.patterns.find(p => p.id === S.patternId) || S.patterns[0] || null;
+}
+
+async function loadPatterns(selectId) {
+  try {
+    const r = await fetch('/api/patterns');
+    const d = await r.json();
+    S.patterns = d.patterns || [];
+    S.patParams = d.params || [];
+    S.patTranslator = !!d.translator;
+  } catch(e) { S.patterns = []; }
+  let id = selectId || S.patternId;
+  if (!id) { try { id = localStorage.getItem('ailo.pattern') || ''; } catch(e) {} }
+  if (!S.patterns.some(p => p.id === id)) id = (S.patterns[0] || {}).id || '';
+  selectPattern(id);
+  renderPatMgr();
+}
+
+function selectPattern(id) {
+  S.patternId = id;
+  try { localStorage.setItem('ailo.pattern', id); } catch(e) {}
+  const p = curPattern();
+  if (p) {
+    S.cat = p.base;
+    S.shifts = {[p.base]: JSON.parse(JSON.stringify(p.shifts))};
+  }
+  renderPatTabs();
+  renderConstraints();
   updateCatBox();
-  renderShiftEditor();
+}
+
+function renderPatTabs() {
+  const box = document.getElementById('pat-tabs');
+  if (!box) return;
+  box.innerHTML = S.patterns.map(p =>
+    `<button class="cat-btn${p.id === S.patternId ? ' active' : ''}" onclick="selectPattern('${p.id}')">${esc(p.name)}</button>`
+  ).join('') || '<div class="rule-msg">Belum ada pola kerja.</div>';
+  const p = curPattern();
+  document.getElementById('pat-desc').textContent = p ? (p.description || '') : '';
 }
 
 function updateCatBox() {
-  const c = CAT[S.cat];
-  const ns = (S.shifts[S.cat] || []).length || c.ns;
-  const suffix = S.cat === 'high' ? 'high' :
-                 S.cat === 'medium' || S.cat === 'low' ? 'low_medium' : '';
+  const list = (S.shifts[S.cat] || []);
+  const ns = list.length;
+  const suffix = S.cat === 'high' ? 'high' : 'low_medium';
   const specs = [
-    {label:'Shift per hari', value:ns + ' shift', tone:''},
-    {label:'Durasi shift', field:'max_shift_' + S.cat, tone:''},
-    {label:'Max hari berturut', field:'max_consecutive_' + suffix, tone:'w'},
-    {label:'Max jam/minggu', field:'max_weekly_hours_' + suffix, tone:'w'},
-    {label:'Jam tugas aktif max', field:'max_tip_' + S.cat, tone:''},
-    {label:'Min personel/shift', field:'min_controllers_per_shift', tone:'g'},
+    {label:'Shift', value: list.map(x => `${x.name} ${fh(x.start)}-${fh(x.end)}`).join(', ') || '-', tone:''},
+    {label:'Durasi shift max', field:'max_shift_' + S.cat, tone:''},
+    {label:'Hari kerja berturut max', field:'max_consecutive_' + suffix, tone:'w'},
+    {label:'Jam kerja/minggu max', field:'max_weekly_hours_' + suffix, tone:'w'},
+    {label:'Personel min/shift', field:'min_controllers_per_shift', tone:'g'},
     {label:'Jeda antar shift', field:'min_rest_between_shifts', tone:'g'},
   ];
   const box = document.getElementById('constraint-summary');
@@ -1300,13 +1356,22 @@ function updateCatBox() {
       const value = spec.field ? formatConstraintSummary(spec.field) : spec.value;
       const unit = spec.field ? (constraintSpec(spec.field) || {}).unit || '' : '';
       return '<div class="cr"><span class="ck">' + spec.label + '</span>' +
-        '<span class="cv ' + spec.tone + '">' + value + ' ' + unit + '</span></div>';
+        '<span class="cv ' + spec.tone + '">' + esc(value) + ' ' + unit + '</span></div>';
     }).join('');
   }
   const minC = constraintValue('min_controllers_per_shift', 3);
   const secs = new Set([...document.querySelectorAll('.pcard')]
-                 .map(x => (x.querySelector('.psec') || {}).value || 'TWR'));
+                 .map(x => (x.querySelector('.psec') || {}).value || 'UMUM'));
   document.getElementById('min-n').textContent = ns * minC * Math.max(1, secs.size);
+  document.getElementById('min-per').textContent = minC;
+}
+
+/* Nilai sebuah constraint menurut pola aktif (bila tidak diatur pola, nilai bawaan). */
+function patternValue(field) {
+  const p = curPattern();
+  if (p && p.values && p.values[field] != null) return p.values[field];
+  const spec = constraintSpec(field);
+  return spec ? spec.default : undefined;
 }
 
 function constraintSpec(field) {
@@ -1319,8 +1384,8 @@ function constraintValue(field, fallback) {
     const value = Number(input.value);
     if (Number.isFinite(value)) return value;
   }
-  const spec = constraintSpec(field);
-  return spec && Number.isFinite(Number(spec.default)) ? Number(spec.default) : fallback;
+  const pv = patternValue(field);
+  return Number.isFinite(Number(pv)) ? Number(pv) : fallback;
 }
 
 function formatConstraintSummary(field) {
@@ -1345,10 +1410,8 @@ async function loadSchema() {
   try {
     const r = await fetch('/api/constraints/schema');
     S.schema = await r.json();
-    S.shifts = JSON.parse(JSON.stringify(S.schema.shifts || {}));
     renderConstraints();
     renderWeights();
-    renderShiftEditor();
   } catch (e) {
     notify('Gagal memuat skema constraint: ' + e.message, 'err');
   }
@@ -1359,9 +1422,9 @@ function renderConstraints() {
   if (!box || !S.schema) return;
 
   const groups = {};
-  S.schema.constraints.forEach(c => {
-    (groups[c.group] = groups[c.group] || []).push(c);
-  });
+  S.schema.constraints
+    .filter(c => !c.applies || c.applies.includes(S.cat))
+    .forEach(c => { (groups[c.group] = groups[c.group] || []).push(c); });
 
   box.innerHTML = Object.entries(groups).map(([g, items], gi) => (
     '<div class="cst-group' + (gi > 1 ? ' closed' : '') + '">' +
@@ -1376,8 +1439,8 @@ function renderConstraints() {
               '<span class="kind kind-' + c.kind + '">' + c.kind.toUpperCase() + '</span>' +
             '</div>' +
             '<input type="number" class="cst-in" data-field="' + c.field + '"' +
-              ' data-default="' + c.default + '" min="' + c.min + '"' +
-              ' max="' + c.max + '" step="' + c.step + '" value="' + c.default + '"' +
+              ' data-default="' + patternValue(c.field) + '" min="' + c.min + '"' +
+              ' max="' + c.max + '" step="' + c.step + '" value="' + patternValue(c.field) + '"' +
               ' oninput="onConstraintInput(this)">' +
           '</div>'
         )).join('') +
@@ -1433,7 +1496,7 @@ function renderShiftEditor() {
   applyAdminState();
 }
 
-/* Shift dianggap malam bila menyentuh window malam ICAO Doc 9966. */
+/* Shift dianggap malam bila menyentuh rentang jam malam. */
 function isNightShift(s) {
   const ws = getConstraint('night_window_start', 1.5);
   const we = getConstraint('night_window_end',   5.5);
@@ -1562,12 +1625,13 @@ async function startCompare() {
   // Validasi jumlah personel dilakukan di sisi klien memakai aturan yang
   // sama dengan server, agar pengguna langsung tahu kekurangannya tanpa
   // harus menunggu seluruh algoritma gagal satu per satu.
-  const nShift = (S.shifts[S.cat] || []).length || CAT[S.cat].ns;
+  const nShift = (S.shifts[S.cat] || []).length || 1;
   const nSec   = new Set(pers.map(p => p.sector)).size || 1;
-  const minN   = nShift * getConstraint('min_controllers_per_shift', 3) * nSec;
+  const minC   = constraintValue('min_controllers_per_shift', 3);
+  const minN   = nShift * minC * nSec;
   if (pers.length < minN) {
-    notify(`Butuh min ${minN} personel untuk ${S.cat.toUpperCase()} `
-         + `(${nShift} shift x ${getConstraint('min_controllers_per_shift',3)} x ${nSec} sektor). `
+    notify(`Butuh min ${minN} personel untuk pola "${(curPattern()||{}).name || ''}" `
+         + `(${nShift} shift x ${minC} orang${nSec > 1 ? ' x ' + nSec + ' tim' : ''}). `
          + `Sekarang: ${pers.length}`, 'err');
     return;
   }
@@ -1581,7 +1645,7 @@ async function startCompare() {
     `Menjalankan perbandingan ${ALGO_COUNT || ''} algoritma...`.replace('  ',' '),0);
 
   const payload = {
-    category: S.cat, days, personnel: pers,
+    pattern: S.patternId, days, personnel: pers,
     month:       document.getElementById('month').value,
     constraints: collectConstraints(),
     weights:     collectWeights(),
@@ -1822,11 +1886,11 @@ function resetConstraints() {
     el.value = el.dataset.default;
     el.classList.remove('changed');
   });
-  if (S.schema) S.shifts = JSON.parse(JSON.stringify(S.schema.shifts || {}));
-  renderShiftEditor();
+  const p = curPattern();
+  if (p) S.shifts = {[p.base]: JSON.parse(JSON.stringify(p.shifts))};
   updateChangedCount();
   updateCatBox();
-  notify('Constraint dikembalikan ke nilai bawaan', 'inf');
+  notify('Nilai aturan dikembalikan ke nilai pola kerja', 'inf');
 }
 
 function toggleAllGroups() {
@@ -1841,7 +1905,7 @@ function addP(d={}) {
   const id   = d.id   || `P${String(pCtr).padStart(2,'0')}`;
   const name = d.name || '';
   const ini  = id.slice(-2);
-  const sec  = d.sector || (d.ratings||['TWR'])[0] || 'TWR';
+  const sec  = d.sector || 'UMUM';
   const card = document.createElement('div');
   card.className = 'pcard'; card.dataset.pid = id;
   card.innerHTML = `
@@ -1857,16 +1921,7 @@ function addP(d={}) {
           oninput="this.closest('.pcard').querySelector('.pnm').textContent=this.value||'Personel Baru';applyPFilter()">
       </div>
       <div class="pf"><label>ID</label><input class="pi" type="text" value="${id}"></div>
-      <div class="pf pf-internal"><label>Sektor</label>
-        <select class="psec" onchange="updateCatBox()">
-          <option value="TWR"${sec==='TWR'?' selected':''}>TWR</option>
-          <option value="APP"${sec==='APP'?' selected':''}>APP</option>
-          <option value="ACC"${sec==='ACC'?' selected':''}>ACC</option>
-        </select>
-      </div>
-      <div class="pf pf-internal" style="grid-column:1/-1"><label>Rating</label>
-        <input class="pr" type="text" value="${(d.ratings||[sec]).join(',')}" placeholder="TWR,APP">
-      </div>
+      <input type="hidden" class="psec" value="${esc(sec)}">
       <div class="pf"><label>Cuti (tgl) · min ${minLeave()} hari
         <button class="clr-btn" title="Hapus semua cuti personel ini"
                 onclick="clearField(this,'.pl')">&times;</button></label>
@@ -1921,10 +1976,15 @@ function applyPFilter() {
   const secEl = document.getElementById('p-sector');
   const limit = parseInt(document.getElementById('p-limit')?.value ?? '10');
 
-  // Filter sektor hanya berguna bila memang ada lebih dari satu sektor.
-  // Tahap ini seluruh personel ber-rating TWR, jadi kontrolnya disembunyikan.
-  const daftarSektor = new Set(cards.map(c => c.querySelector('.psec')?.value || 'TWR'));
+  // Filter tim hanya berguna bila memang ada lebih dari satu tim.
+  const daftarSektor = new Set(cards.map(c => c.querySelector('.psec')?.value || 'UMUM'));
   const multiSektor  = daftarSektor.size > 1;
+  if (secEl && multiSektor && secEl.options.length !== daftarSektor.size + 1) {
+    const cur = secEl.value;
+    secEl.innerHTML = '<option value="">Semua tim</option>' +
+      [...daftarSektor].sort().map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+    secEl.value = cur;
+  }
   if (secEl) {
     secEl.style.display = multiSektor ? '' : 'none';
     if (!multiSektor) secEl.value = '';
@@ -2033,8 +2093,7 @@ function getPData() {
   return [...document.querySelectorAll('.pcard')].map(c => ({
     id:            c.querySelector('.pi').value.trim(),
     name:          c.querySelector('.pn').value.trim() || 'Unknown',
-    sector:        (c.querySelector('.psec') || {}).value || 'TWR',
-    ratings:       c.querySelector('.pr').value.split(',').map(v=>v.trim()).filter(Boolean),
+    sector:        (c.querySelector('.psec') || {}).value || 'UMUM',
     leave_days:    nums(c.querySelector('.pl')),
     permit_days:   nums(c.querySelector('.ppm')),
     training_days: nums(c.querySelector('.pt')),
@@ -2079,13 +2138,13 @@ async function loadDemo() {
     const szEl = document.getElementById('demo-size');
     const sz = szEl ? parseInt(szEl.value) || 0 : 0;
     const nParam = sz > 0 ? `&n=${sz}` : '';
-    const r = await fetch(`/api/demo?category=${S.cat}&days=${days}${nParam}`);
+    const r = await fetch(`/api/demo?pattern=${encodeURIComponent(S.patternId)}&days=${days}${nParam}`);
     const d = await r.json();
     d.personnel.forEach(p => addP(p));
     notify(`${d.personnel.length} personel demo dimuat`, 'inf');
   } catch {
     // fallback
-    const ns = CAT[S.cat].ns * 8;
+    const ns = ((S.shifts[S.cat] || []).length || 1) * 8;
     const nm = ['Budi Santoso','Dewi Rahayu','Eko Prasetyo','Fitri Handayani',
                  'Guntur Wibowo','Hana Pertiwi','Irwan Kusuma','Joko Susilo',
                  'Kartini Lestari','Lukman Hakim','Maya Sari','Nanda Putra',
@@ -2093,7 +2152,7 @@ async function loadDemo() {
                  'Surya Atmaja','Tini Wahyuni','Usman Effendi','Vina Marlina'];
     for (let i=0; i<Math.min(ns,nm.length); i++) {
       addP({id:`P${String(i+1).padStart(2,'0')}`, name:nm[i],
-            ratings:['TWR'], leave_days:[i+1], training_days:[]});
+            leave_days:[i+1], training_days:[]});
     }
   }
 }
@@ -2103,12 +2162,13 @@ async function startOpt() {
   const pers = getPData();
   const days = parseInt(document.getElementById('days').value);
 
-  const nShift = (S.shifts[S.cat] || []).length || CAT[S.cat].ns;
+  const nShift = (S.shifts[S.cat] || []).length || 1;
   const nSec   = new Set(pers.map(p => p.sector)).size || 1;
-  const minN   = nShift * getConstraint('min_controllers_per_shift', 3) * nSec;
+  const minC   = constraintValue('min_controllers_per_shift', 3);
+  const minN   = nShift * minC * nSec;
   if (pers.length < minN) {
-    notify(`Butuh min ${minN} personel untuk ${S.cat.toUpperCase()} `
-         + `(${nShift} shift x ${getConstraint('min_controllers_per_shift',3)} x ${nSec} sektor). `
+    notify(`Butuh min ${minN} personel untuk pola "${(curPattern()||{}).name || ''}" `
+         + `(${nShift} shift x ${minC} orang${nSec > 1 ? ' x ' + nSec + ' tim' : ''}). `
          + `Sekarang: ${pers.length}`, 'err');
     return;
   }
@@ -2134,7 +2194,7 @@ async function startOpt() {
   setStatus('run',`Memulai ${algoName}...`,0);
 
   const payload = {
-    category: S.cat, days, personnel: pers,
+    pattern: S.patternId, days, personnel: pers,
     month:       document.getElementById('month').value,
     constraints: collectConstraints(),
     weights:     collectWeights(),
@@ -2210,12 +2270,32 @@ function renderAll(res) {
 }
 
 // ── RENDER ROSTER ─────────────────────────────────────
+/* Warna shift mengikuti urutan shift pola; shift malam selalu ungu
+   dengan garis tepi, agar terbaca tanpa bergantung warna. */
+const DAY_PAL = [['#0b3d91','#fff'],['#00767c','#fff'],['#ffd54a','#3a2a00'],['#f07818','#2b1300'],
+                 ['#0e7490','#fff'],['#2e7d47','#fff'],['#b45309','#fff'],['#be185d','#fff']];
+function applyShiftColors(shifts) {
+  let css = '', di = 0;
+  S.shiftAbbr = {};
+  const firsts = shifts.map(x => (x.name || x.id).trim().charAt(0).toUpperCase());
+  shifts.forEach((x, i) => {
+    const [bg, fg] = x.is_night ? ['#7e3ff2', '#fff'] : DAY_PAL[di++ % DAY_PAL.length];
+    SCOL[x.id] = bg;
+    css += `.cell-${x.id}{background:${bg};color:${fg}${x.is_night ? ';box-shadow:inset 0 0 0 2px #2a0e6b' : ''}}`;
+    S.shiftAbbr[x.id] = firsts.filter(f => f === firsts[i]).length > 1 ? x.id : firsts[i];
+  });
+  let st = document.getElementById('shift-colors');
+  if (!st) { st = document.createElement('style'); st.id = 'shift-colors'; document.head.appendChild(st); }
+  st.textContent = css;
+}
+
 function renderRoster(res) {
   const {roster,shifts,stats} = res;
   const days = stats.days;
+  applyShiftColors(shifts);
   const [yr,mo] = (document.getElementById('month').value||'2026-04').split('-');
   document.getElementById('r-title').textContent=
-    `Jadwal Kerja · Kategori ${stats.category.toUpperCase()}`;
+    `Jadwal Kerja · ${stats.pattern_name || 'Pola kerja'}`;
   document.getElementById('r-sub').textContent=
     `${days} hari | ${stats.personnel_count} personel | ${S.lastAlgoName || 'KMA'} Fitness ${stats.fitness_pct}%`;
 
@@ -2224,7 +2304,7 @@ function renderRoster(res) {
   const LBLS=CODE_LBL;
   shifts.forEach(s=>{
     leg.innerHTML+=`<div class="li"><div class="ld" style="background:${SCOL[s.id]||'#888'}"></div>
-      ${s.id} · ${s.name} (${fh(s.start)}-${fh(s.end)})</div>`;
+      ${esc(s.name)} (${fh(s.start)}-${fh(s.end)})</div>`;
   });
   ['OFF','LEAVE','PERMIT','TRAINING','SICK'].forEach(k=>{
     leg.innerHTML+=`<div class="li"><div class="ld" style="background:${SCOL[k]};opacity:.6"></div>${LBLS[k]}</div>`;
@@ -2251,7 +2331,8 @@ function renderRoster(res) {
     const wk=dt.getDay()===0||dt.getDay()===6;
     const vals=shifts.map(s=>ds[d][s.id]||0).filter(v=>v>0);
     const minV=vals.length?Math.min(...vals):999;
-    const cls=minV===999?'':minV>=6?'sok':minV>=3?'swarn':'sbad';
+    const tgt=getConstraint('target_controllers_per_shift',4), mn=getConstraint('min_controllers_per_shift',3);
+    const cls=minV===999?'':minV>=tgt?'sok':minV>=mn?'swarn':'sbad';
     h+=`<th class="${wk?'wknd':''}"><div class="staff-cell ${cls}">${minV===999?'-':minV}</div></th>`;
   }
   h+=`</tr>`;
@@ -2271,8 +2352,9 @@ function renderRoster(res) {
       const td=document.createElement('td');
       td.className=wk?'wknd':'';
       const ABBR={OFF:'-',LEAVE:'CUT',PERMIT:'IZN',TRAINING:'DKL',SICK:'SKT'};
-      const lbl=ABBR[sid]||sid;
-      td.innerHTML=`<div class="cell cell-${sid}" title="${sid}">${lbl}</div>`;
+      const lbl=ABBR[sid]||(S.shiftAbbr||{})[sid]||sid;
+      const sh=shifts.find(x=>x.id===sid);
+      td.innerHTML=`<div class="cell cell-${sid}" title="${esc(sh ? sh.name : (CODE_LBL[sid]||sid))}">${lbl}</div>`;
       tr.appendChild(td);
     });
     tb.appendChild(tr);
@@ -2289,7 +2371,7 @@ function renderStats(res) {
       <div class="sc-sub">${stats.total_violations} pelanggaran</div></div>
     <div class="sc sc-a"><div class="sc-lbl">TOTAL PERSONEL</div>
       <div class="sc-val">${stats.personnel_count}</div>
-      <div class="sc-sub">Kategori ${stats.category.toUpperCase()}</div></div>
+      <div class="sc-sub">${esc(stats.pattern_name || 'Pola kerja')}</div></div>
     <div class="sc sc-a"><div class="sc-lbl">PERIODE ROSTER</div>
       <div class="sc-val">${stats.days}</div><div class="sc-sub">hari</div></div>
     <div class="sc sc-p"><div class="sc-lbl">SHIFT AKTIF</div>
@@ -2450,7 +2532,7 @@ const VDESC={
   rest_after_block:{label:'Libur setelah blok kerja kurang dari minimum',    hard:true},
   rest_between:    {label:'Jeda istirahat antar shift kurang dari minimum',  hard:true},
   weekly_hours:    {label:'Jam kerja mingguan melampaui batas',              hard:true},
-  shift_duration:  {label:'Durasi shift melebihi batas kategori',            hard:true},
+  shift_duration:  {label:'Durasi shift melebihi batas pola kerja',          hard:true},
   night_consec:    {label:'Shift malam berturut-turut melebihi batas',       hard:true},
   night_rest:      {label:'Istirahat setelah shift malam kurang',              hard:true},
   night_morning:   {label:'Shift malam mulai di hari berakhirnya shift pagi',hard:true},
@@ -2478,13 +2560,13 @@ const VDESC={
 function kapasitasHint(res) {
   const st     = res.stats;
   const nShift = (res.shifts || []).length;
-  const nSec   = (st.sectors || ['TWR']).length;
+  const nSec   = (st.sectors || ['UMUM']).length;
   const nOrang = st.personnel_count || 0;
   if (!nShift || !nOrang) return '';
 
-  const target = getConstraint('target_controllers_per_shift', 6);
+  const target = getConstraint('target_controllers_per_shift', 4);
   const minC   = getConstraint('min_controllers_per_shift', 3);
-  const maxC   = getConstraint('max_consecutive_high', 5);
+  const maxC   = getConstraint(S.cat === 'high' ? 'max_consecutive_high' : 'max_consecutive_low_medium', 5);
   const restH  = getConstraint('min_rest_after_5_days', 48);
   const liburH = Math.max(1, Math.ceil(restH / 24));
 
@@ -2501,7 +2583,7 @@ function kapasitasHint(res) {
     <strong>Mengapa <code>understaffed</code> tinggi?</strong><br>
     Target <strong>${target} personel/shift</strong> menuntut
     <strong>${butuhTgt.toFixed(0)} orang bertugas setiap hari</strong>
-    (${nShift} shift${nSec > 1 ? ` × ${nSec} sektor` : ''}).
+    (${nShift} shift${nSec > 1 ? ` × ${nSec} tim` : ''}).
     Dengan siklus ${maxC} hari kerja / ${liburH} hari libur, ${nOrang} personel
     hanya menyediakan <strong>±${tersedia.toFixed(0)} orang per hari</strong>,
     belum dikurangi cuti dan diklat.<br><br>
@@ -2657,6 +2739,158 @@ function addLog(msg,type='info') {
 }
 
 /* ══════════════════════════════════════════════════════
+   KELOLA POLA KERJA (admin)
+   Pola dibuat dari kalimat biasa ("Proses pola") atau manual, diperiksa
+   di editor, lalu disimpan di server untuk semua pengguna.
+   ══════════════════════════════════════════════════════ */
+function togglePatMgr(force) {
+  const el = document.getElementById('pat-mgr');
+  el.hidden = force === undefined ? !el.hidden : !force;
+  if (!el.hidden) renderPatMgr();
+}
+
+function hhmm(h) {
+  h = ((+h % 24) + 24) % 24;
+  const H = Math.floor(h), M = Math.round((h - H) * 60);
+  return String(H).padStart(2,'0') + ':' + String(M).padStart(2,'0');
+}
+function fromHhmm(v) {
+  const [H, M] = String(v || '0:0').split(':').map(Number);
+  return (H || 0) + (M || 0) / 60;
+}
+
+function renderPatMgr() {
+  const list = document.getElementById('pat-list');
+  if (!list) return;
+  list.innerHTML = S.patterns.map(p => `
+    <div class="pm-item">
+      <div class="nm"><b>${esc(p.name)}</b>
+        <small>${p.shifts.length} shift: ${p.shifts.map(x => esc(x.name)).join(', ')}</small></div>
+      <button class="btn btn-sm" onclick="editPattern('${p.id}')">Ubah</button>
+      <button class="btn btn-sm" onclick="deletePattern('${p.id}')"${S.patterns.length < 2 ? ' disabled' : ''}>Hapus</button>
+    </div>`).join('');
+  renderPatEditor();
+}
+
+function editPattern(id, draft) {
+  const src = draft || (id ? S.patterns.find(p => p.id === id) : null);
+  S.patEdit = src ? {
+    id: id || null, name: src.name, description: src.description || '',
+    source_text: src.source_text || '',
+    shifts: src.shifts.map(x => ({name: x.name, start: x.start, end: x.end, is_night: x.is_night})),
+    params: Object.assign({}, src.params || {}),
+  } : {
+    id: null, name: '', description: '', source_text: '',
+    shifts: [{name: 'Pagi', start: 7, end: 15}],
+    params: {},
+  };
+  togglePatMgr(true);
+  document.getElementById('pat-editor').scrollIntoView({block: 'nearest', behavior: 'smooth'});
+}
+
+function renderPatEditor() {
+  const box = document.getElementById('pat-editor');
+  const e = S.patEdit;
+  if (!box) return;
+  if (!e) { box.innerHTML = ''; return; }
+  const ws = getConstraint('night_window_start', 1.5), we = getConstraint('night_window_end', 5.5);
+  const night = x => { const a = +x.start, b = +x.end;
+    const segs = b > a ? [[a,b]] : [[a,24],[0,b]]; return segs.some(g => g[0] < we && g[1] > ws); };
+  box.innerHTML = `<div class="pe">
+    <div class="pm-head">${e.id ? 'Ubah pola' : 'Pola baru'}</div>
+    <div class="fg"><label>Nama pola</label>
+      <input type="text" maxlength="60" value="${esc(e.name)}" oninput="S.patEdit.name=this.value" placeholder="mis. 2 shift 12 jam"></div>
+    <div class="fg"><label>Keterangan</label>
+      <input type="text" maxlength="240" value="${esc(e.description)}" oninput="S.patEdit.description=this.value" placeholder="opsional"></div>
+    <div class="pe-sh hd"><span>Nama shift</span><span>Mulai</span><span>Selesai</span><span></span></div>
+    ${e.shifts.map((x, i) => `
+      <div class="pe-sh">
+        <input type="text" maxlength="30" value="${esc(x.name)}" oninput="S.patEdit.shifts[${i}].name=this.value">
+        <input type="time" step="900" value="${hhmm(x.start)}" onchange="S.patEdit.shifts[${i}].start=fromHhmm(this.value);renderPatEditor()">
+        <input type="time" step="900" value="${hhmm(x.end)}" onchange="S.patEdit.shifts[${i}].end=fromHhmm(this.value);renderPatEditor()">
+        <button class="x" title="Hapus shift" onclick="S.patEdit.shifts.splice(${i},1);renderPatEditor()"${e.shifts.length < 2 ? ' disabled' : ''}>&times;</button>
+      </div>${night(x) ? '<div class="pe-night">Dihitung sebagai shift malam</div>' : ''}`).join('')}
+    ${e.shifts.length < 8 ? `<button class="btn btn-sm" style="width:100%;margin-top:6px" onclick="addPatShift()"><i data-icon="plus" data-size="14"></i> Tambah shift</button>` : ''}
+    <div class="pe-params">
+      ${(S.patParams || []).map(q => `<label>${esc(q.label)} (${esc(q.unit)})
+        <input type="number" min="0" step="0.5" value="${e.params[q.key] ?? ''}" placeholder="bawaan"
+          oninput="S.patEdit.params['${q.key}']=this.value===''?null:+this.value"></label>`).join('')}
+    </div>
+    <div class="ra">
+      <button class="btn btn-sm" onclick="savePattern()"><i data-icon="check" data-size="15"></i> Simpan pola</button>
+      <button class="btn btn-sm" onclick="S.patEdit=null;renderPatEditor()">Batal</button>
+    </div></div>`;
+  if (window.Icons) Icons.render(box);
+}
+
+function addPatShift() {
+  const last = S.patEdit.shifts[S.patEdit.shifts.length - 1] || {end: 7};
+  const start = +last.end % 24, end = (start + 8) % 24;
+  S.patEdit.shifts.push({name: 'Shift ' + (S.patEdit.shifts.length + 1), start, end});
+  renderPatEditor();
+}
+
+async function savePattern() {
+  const e = S.patEdit;
+  if (!e) return;
+  const body = {name: e.name, description: e.description, source_text: e.source_text,
+                shifts: e.shifts, params: e.params};
+  try {
+    const r = await fetch(e.id ? '/api/patterns/' + e.id : '/api/patterns', {
+      method: e.id ? 'PUT' : 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(body)});
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Gagal menyimpan pola.');
+    S.patEdit = null;
+    document.getElementById('pat-msg').innerHTML = '';
+    document.getElementById('pat-text').value = '';
+    notify(`Pola "${d.name}" disimpan.`, 'ok');
+    await loadPatterns(d.id);
+  } catch(err) { notify(err.message, 'err'); }
+}
+
+async function deletePattern(id) {
+  const p = S.patterns.find(x => x.id === id);
+  if (!p || !confirmInline(id)) return;
+  const r = await fetch('/api/patterns/' + id, {method: 'DELETE'});
+  const d = await r.json();
+  if (!r.ok) { notify(d.error || 'Gagal menghapus pola.', 'err'); return; }
+  notify(`Pola "${p.name}" dihapus.`, 'inf');
+  await loadPatterns(S.patternId === id ? '' : S.patternId);
+}
+
+/* Konfirmasi dua klik tanpa dialog browser: klik pertama mengubah tombol. */
+function confirmInline(id) {
+  if (S._delArm === id) { S._delArm = null; return true; }
+  S._delArm = id;
+  const btn = [...document.querySelectorAll('#pat-list .btn')].find(b => b.getAttribute('onclick') === `deletePattern('${id}')`);
+  if (btn) { btn.textContent = 'Yakin hapus?'; setTimeout(() => { if (S._delArm === id) { S._delArm = null; renderPatMgr(); } }, 4000); }
+  return false;
+}
+
+async function translatePattern() {
+  const text = document.getElementById('pat-text').value.trim();
+  const msg = document.getElementById('pat-msg');
+  if (!text) { notify('Tulis penjelasan pola kerjanya dulu.', 'err'); return; }
+  const btn = document.getElementById('pat-tr-btn');
+  btn.disabled = true; btn.innerHTML = Icons.svg('loader-circle',15).replace('class="','class="spin ') + ' Memproses...';
+  msg.innerHTML = '';
+  try {
+    const r = await fetch('/api/patterns/translate', {method: 'POST',
+      headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text})});
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Gagal memproses pola.');
+    if (d.status === 'ok' && d.pattern) {
+      msg.innerHTML = `<div class="pat-msg">${esc(d.message)} Periksa lalu simpan.</div>`;
+      editPattern(null, d.pattern);
+    } else {
+      msg.innerHTML = `<div class="pat-msg warn">${d.status === 'ambiguous' ? 'Pola belum jelas' : 'Pola belum bisa dibuat'}: ${esc(d.message)}</div>`;
+    }
+  } catch(err) { msg.innerHTML = `<div class="pat-msg warn">${esc(err.message)}</div>`; }
+  btn.disabled = false; btn.innerHTML = Icons.svg('wand-sparkles',15) + ' Proses pola';
+}
+
+/* ══════════════════════════════════════════════════════
    ATURAN TAMBAHAN (TEKS BEBAS)
    Admin menulis aturan dengan bahasa biasa, sistem memprosesnya
    menjadi aturan terstruktur -> admin konfirmasi -> disimpan di server.
@@ -2729,7 +2963,7 @@ async function translateRule() {
     const r = await fetch('/api/rules/translate', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({
-        text, category: S.cat,
+        text, pattern: S.patternId,
         shifts: S.shifts[S.cat] || [],
         personnel: getPData().map(p => ({id: p.id, name: p.name})),
       })
@@ -2845,7 +3079,7 @@ function exportCSV() {
   const csv=rows.map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
-  a.download=`roster_${S.lastAlgoKey || 'kma'}_${stats.category}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.download=`roster_${(stats.pattern_name || 'pola').toLowerCase().replace(/[^a-z0-9]+/g,'-')}_${new Date().toISOString().slice(0,10)}.csv`;
   a.click();
 }
 </script>

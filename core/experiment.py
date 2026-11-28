@@ -37,7 +37,7 @@ dengan sumber daya yang tersedia.
 from typing import Dict, List, Tuple, Any
 
 from .config import WEIGHT_SCHEMA
-from .constraints import ConstraintEvaluator, ATCConstraints
+from .constraints import ConstraintEvaluator, RosterConstraints
 
 
 # Seluruh soft constraint yang dapat dinaikkan menjadi hard
@@ -80,7 +80,7 @@ SCENARIOS: Dict[str, Dict[str, Any]] = {
 # ==================================================================
 
 def make_scenario_evaluator(scenario: str,
-                            C: ATCConstraints = None,
+                            C: RosterConstraints = None,
                             weights: Dict[str, float] = None,
                             first_weekday: int = 0) -> ConstraintEvaluator:
     """

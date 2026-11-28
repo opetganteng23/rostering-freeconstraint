@@ -1,10 +1,20 @@
-# ATC Rostering System — Studi Komparatif Algoritma Optimasi
-## AirNav Indonesia · Fatigue Management 2025–2029
+# AILO Rostering
 
-Penjadwalan (rostering) personel Pemandu Lalu Lintas Penerbangan, mengacu
-pada Dokumen Formulasi Kebutuhan Personel PLLP dengan Mempertimbangkan
-Manajemen Kelelahan 2025–2029.
+Aplikasi penjadwalan shift kerja (rostering) untuk tim dan organisasi apa pun:
+rumah sakit, pabrik, toko, call center, keamanan, dan lain-lain. Admin
+menyiapkan **pola kerja** (shift dan aturan utama), menulis aturan tambahan
+dengan kalimat biasa, lalu sistem menyusun roster yang adil dan patuh aturan
+memakai algoritma metaheuristik (KMA sebagai algoritma utama).
 
+Ringkasnya:
+
+- **Pola kerja** dibuat dan diubah admin, termasuk dengan kalimat biasa
+  (lihat bagian 5). Tidak ada preset yang terkunci di kode.
+- **Aturan tambahan free text** diterjemahkan sekali oleh Claude menjadi
+  aturan terstruktur, lalu dicek oleh Python (bagian 0.6).
+- **Aturan bawaan** dapat dinonaktifkan atau disembunyikan admin.
+
+Proyek ini juga dipakai sebagai studi komparatif algoritma optimasi.
 Sistem membandingkan **lima algoritma** pada masalah, dataset, dan fungsi
 evaluasi yang identik:
 
@@ -87,11 +97,12 @@ python bench.py --runs 30 --ni 400
 
 ### Struktur File
 ```
-SchedulingAirnav/
+ailo-rostering/
 ├── app.py                  ← Flask web server + REST API
 ├── bench.py                ← Benchmark komparatif 5 algoritma + uji Wilcoxon
 ├── core/
 │   ├── config.py           ← SUMBER TUNGGAL semua angka constraint
+│   ├── patterns.py         ← Pola kerja (preset) yang dikelola admin
 │   ├── constraints.py      ← Data structure, evaluator, repair
 │   ├── base.py             ← Fondasi bersama: scoring & operator seragam
 │   ├── stats.py            ← Statistik roster (dipakai semua algoritma)
@@ -142,7 +153,7 @@ lexicographic yang sama dengan HSA. Pareto front lengkap tetap disimpan di
 ### KMA — adaptasi ke ruang diskrit
 
 KMA asli bekerja pada vektor bilangan real dengan gerakan
-`w = r·(k_j − k_i)`. Roster ATC bersifat kategorikal, sehingga "selisih dua
+`w = r·(k_j − k_i)`. Roster bersifat kategorikal, sehingga "selisih dua
 posisi" diterjemahkan menjadi **himpunan sel yang berbeda** antara dua
 solusi:
 
@@ -530,8 +541,8 @@ Pola yang didukung: `max_count`, `min_count`, `max_consecutive`, `forbidden_sequ
 `forbid`, `require`, `staffing_min`, `staffing_max`, `fairness_spread`, `max_hours`.
 Menambah pola baru: tambahkan di `TEMPLATES` dan `evaluate_rule()` pada `core/custom_rules.py`.
 
-Konfigurasi `.env`: `ANTHROPIC_API_KEY` (wajib untuk menerjemahkan), `RULES_MODEL`
-(opsional, default `claude-opus-5-5`), `RULES_FILE` (opsional).
+Konfigurasi `.env`: `ANTHROPIC_API_KEY` (wajib untuk menerjemahkan), `ANTHROPIC_MODEL`
+(opsional, default `claude-sonnet-5-5`; bisa diganti `claude-opus-5-5` untuk aturan rumit), `RULES_FILE` (opsional).
 
 `bench.py` dan halaman eksperimen **tidak** memakai aturan tambahan, sehingga hasil
 benchmark penelitian tetap sebanding dengan hasil sebelumnya.
@@ -584,23 +595,22 @@ dan **Inter** di perangkat lain (SF Pro tidak boleh di-host di web menurut lisen
 
 ## 1. Mengubah Constraint TANPA Menyentuh Kodingan
 
-Seluruh angka constraint hidup di **`core/config.py`** sebagai metadata,
-lalu ditampilkan otomatis sebagai form di web.
+Seluruh definisi constraint hidup di **`core/config.py`** sebagai metadata,
+lalu ditampilkan otomatis sebagai form di web. Nilai yang dipakai berasal
+dari **pola kerja** yang dipilih (bagian 5).
 
-**Dari web** (cara biasa):
-panel kiri → **Nilai Constraint** → ubah angkanya → *Mulai Optimisasi*.
-Nilai yang berbeda dari dokumen ditandai kuning, dan tombol
-**↺ Default Dokumen** mengembalikan semuanya. Jam mulai/selesai tiap shift
-juga dapat diubah di panel **Jam Shift**.
+**Dari web** (admin): panel kiri, **Pengaturan lanjutan**, **Nilai aturan**.
+Perubahan di sini hanya berlaku untuk penyusunan kali itu. Untuk mengubah
+secara permanen, ubah pola kerjanya lewat **Kelola pola kerja**.
 
 **Menambah constraint baru**: cukup tambahkan satu entri di
 `CONSTRAINT_SCHEMA` (`core/config.py`). Form web, validasi, dan atribut
-`ATCConstraints` terbentuk sendiri — HTML tidak perlu diubah.
+`RosterConstraints` terbentuk sendiri, HTML tidak perlu diubah.
 
 ```python
 dict(field='nama_field', label='Label di web', unit='jam',
      default=8, min=4, max=12, step=1, kind='hard',
-     group='Nama Panel', ref='Rujukan dokumen'),
+     group='Nama Panel', ref='Penjelasan singkat'),
 ```
 
 Nilai dari web selalu di-*clamp* ke rentang `min`–`max` di server
@@ -610,49 +620,35 @@ Nilai dari web selalu di-*clamp* ke rentang `min`–`max` di server
 
 ## 2. Hard Constraint (wajib nol)
 
-| Constraint | Default | Sumber |
-|---|---|---|
-| Max jam kerja shift (HIGH / MED / LOW) | 8 / 9 / 12 jam | FM 2025–2029 |
-| Max jam kerja shift malam | 10 jam | FM · ICAO Doc 9966 |
-| Max hari kerja berturut (HIGH) | 5 hari | FM |
-| Max hari kerja berturut (MED/LOW) | 6 hari | FM |
-| Min rest setelah blok < 6 hari | 48 jam | FM |
-| Min rest setelah blok ≥ 6 hari | 60 jam | FM |
-| Min jeda antar shift | 11 jam | FM |
-| Max jam/minggu (HIGH) | 40 jam | FM |
-| Max jam/minggu (MED/LOW) | 60 jam | FM |
-| Max jam pemanduan (HIGH / MED / LOW) | 2 / 3 / 4 jam | FM |
-| Min istirahat antar pemanduan | 30 / 45 / 60 menit | FM |
-| Max dinas malam berturut | 2 kali | FM · ICAO Doc 9966 |
-| Min rest setelah 1× malam | 30 jam | FM |
-| Min rest setelah 2× malam | 54 jam | FM · ICAO Doc 9966 |
-| Window dinas malam | 01.30 – 05.29 LT | ICAO Doc 9966 |
-| **Min durasi cuti berturut** | **2 hari** | Kebijakan AirNav |
-| **Min durasi izin berturut** | **1 hari** | Kebijakan AirNav |
-| Min personel per shift | 3 orang | **asumsi** — lihat catatan di bawah |
-| Min slot REST dalam log position | 1 orang | Log position hal. 24–26 |
+Nilai bawaan berikut adalah batas umum manajemen kelelahan kerja shift.
+Setiap pola kerja dapat menimpanya.
 
-> **PERINGATAN:** Kebutuhan personel HIGH belum terverifikasi.
-> Dokumen raker hanya memuat contoh *log position* untuk **MEDIUM** (hal. 24–25)
-> dan **LOW** (hal. 26) — keduanya 3 personel TWR per shift. **Tidak ada
-> halaman setara untuk HIGH.** Angka `min_controllers_per_shift = 3` adalah
-> ekstrapolasi dari pola tersebut, dan `target_controllers_per_shift = 6`
-> berasal dari nilai kode sebelumnya, bukan dari dokumen.
->
-> Angka resmi untuk HIGH (rating TWR)
-> diperkirakan ada pada dokumen rujukan no. 07 *"Formulasi Kebutuhan Personel
-> PLLP dengan Manajemen Kelelahan 2025–2029"* yang tidak disertakan dalam PDF
-> raker. **Harap konfirmasi sebelum dipakai untuk operasional.** Keduanya
-> dapat diubah dari panel **Kebutuhan Personel** tanpa mengubah kode.
+| Constraint | Bawaan |
+|---|---|
+| Durasi shift maksimal | mengikuti shift terpanjang pada pola |
+| Durasi shift malam maksimal | 10 jam |
+| Hari kerja berturut maksimal | 5 hari (pola 24 jam), 6 hari (lainnya) |
+| Libur setelah blok kerja pendek / panjang | 48 / 60 jam |
+| Jeda antar shift minimal | 11 jam |
+| Jam kerja per minggu maksimal | 40 jam (pola 24 jam), 48 jam (lainnya) |
+| Shift malam berturut maksimal | 2 kali |
+| Istirahat setelah 1 / 2 shift malam | 30 / 54 jam |
+| Rentang jam malam | 01.30 sampai 05.30 |
+| Cuti / izin minimal berturut | 2 / 1 hari |
+| Personel minimal per shift | 3 orang |
+| Rotasi tugas aktif di dalam shift | **opsional, nonaktif bawaan** |
+
+Rotasi tugas aktif hanya relevan untuk tim yang bergiliran mengisi posisi di
+dalam satu shift. Admin dapat menyalakannya dari panel **Aturan bawaan**.
 
 ## 3. Soft Constraint (diminimalkan)
 
-| Constraint | Default |
+| Constraint | Bawaan |
 |---|---|
-| Target personel per shift | 6 orang |
+| Target personel per shift | 4 orang (diatur per pola) |
 | Max porsi satu jenis shift | 40 % |
 | Max selisih jam kerja antar personel | 12 jam |
-| Max selisih dinas malam antar personel | 2 kali |
+| Max selisih shift malam antar personel | 2 kali |
 | Min libur akhir pekan per personel | 2 hari |
 | Max libur terisolasi (1 hari) | 2 kali |
 | Max personel cuti/izin per hari | 20 % |
@@ -662,37 +658,44 @@ Nilai dari web selalu di-*clamp* ke rentang `min`–`max` di server
 ## 4. Cuti & Izin Ditetapkan Sebelum Roster Dibuat
 
 Tanggal **cuti, izin, diklat, dan sakit** dimasukkan pada kartu personel
-*sebelum* optimisasi dijalankan. Hari-hari tersebut **dikunci**: HSA tidak
-pernah menimpanya, sehingga jadwal yang dihasilkan selalu menghormati cuti
-yang sudah disetujui.
+*sebelum* optimisasi dijalankan. Hari-hari tersebut **dikunci**: algoritma
+tidak pernah menimpanya, sehingga jadwal yang dihasilkan selalu menghormati
+cuti yang sudah disetujui.
 
-Web memvalidasi panjang blok sebelum job dikirim — cuti 1 hari akan ditolak
-selama `min_leave_block` = 2. Di sisi server `repair_leave_blocks()`
-memanjangkan blok yang masih terlalu pendek.
+Web memvalidasi panjang blok sebelum job dikirim. Di sisi server
+`repair_leave_blocks()` memanjangkan blok yang masih terlalu pendek.
 
 Kode hari: `OFF` Libur · `LEAVE` Cuti · `PERMIT` Izin · `TRAINING` Diklat ·
 `SICK` Sakit.
 
 ---
 
-## 5. Kategori & Sektor
+## 5. Pola Kerja
 
-Fokus saat ini: **bandara HIGH — JATSC (Soekarno-Hatta)**, OH 24 jam,
-5 shift, **rating/sektor TWR saja**.
+Pola kerja menentukan daftar shift (nama, jam mulai, jam selesai) dan nilai
+aturan utama: durasi shift, hari kerja berturut, jam per minggu, jeda antar
+shift, shift malam berturut, serta personel minimal dan target per shift.
+Pola disimpan di `patterns.json` (lokasi dapat diubah lewat `PATTERNS_FILE`)
+dan berlaku untuk semua pengguna.
 
-Mesin tetap mendukung banyak sektor (kebutuhan minimum dihitung per sektor
-per shift). Bila kelak APP ikut dijadwalkan terpisah, cukup pakai preset
-`jatsc_twr_app` — tidak ada kode yang perlu diubah:
+Saat pertama jalan tersedia tiga pola umum: **3 shift 24 jam**, **2 shift**,
+dan **1 shift harian**. Semuanya dapat diubah atau dihapus.
 
-```bash
-curl "http://localhost:5000/api/demo?category=high&preset=jatsc_twr_app"
-```
+Admin membuat pola baru dari panel **Kelola pola kerja**:
 
-Di web, filter sektor pada panel Personel otomatis muncul sendiri begitu
-terdapat lebih dari satu sektor.
+- **Proses pola**: tulis penjelasan dengan kalimat biasa, misalnya
+  *"Tim keamanan kerja 2 shift 12 jam, siang 07.00 sampai 19.00 dan malam
+  19.00 sampai 07.00, minimal 2 orang per shift"*. Claude mengubahnya menjadi
+  pola terstruktur, admin memeriksa di editor, lalu menyimpan.
+- **Buat manual**: isi nama, shift, dan parameter langsung di editor.
 
-**HIGH** (OH 24 jam) · **MEDIUM** (OH < 24 jam) · **LOW** (OH ≤ 12 jam)
-dengan definisi shift sesuai dokumen; semuanya dapat diubah dari web.
+Shift yang menyentuh rentang jam malam otomatis dihitung sebagai shift malam.
+Parameter yang dikosongkan memakai nilai bawaan; durasi shift maksimal
+otomatis mengikuti shift terpanjang agar pola tidak melanggar aturannya sendiri.
+
+Personel dapat dikelompokkan per tim (`sector` pada API). Kebutuhan minimum
+dihitung per tim per shift, dan filter tim di panel Personel muncul sendiri
+bila ada lebih dari satu tim.
 
 ---
 
@@ -706,37 +709,21 @@ PAR (peluang pitch adjustment) · NI (jumlah improvisasi).
 
 Penguatan agar pelanggaran hard mencapai nol:
 
-1. **Seleksi leksikografis** `(hard, soft, −fitness)` — solusi dengan hard
+1. **Seleksi leksikografis** `(hard, soft, −fitness)`: solusi dengan hard
    lebih sedikit **selalu** menang, berapa pun nilai soft-nya.
-2. **Multi-start harmony memory** — HM diisi dari banyak seed berbeda.
-3. **Adaptive HMCR/PAR** — eksplorasi di awal, eksploitasi di akhir.
-4. **Local search terarah** — hanya menyentuh slot yang benar-benar
-   melanggar; skor dihitung *in-place* tanpa clone (±30× lebih cepat).
-5. **Zero-hard closer** — tahap akhir yang mengosongkan slot pelanggar dan
-   mengisi shift yang kekurangan personel sampai hard mencapai nol.
-6. **Perturbasi & restart adaptif** saat stagnan; **elitism + re-injection**
-   menjaga solusi terbaik tidak pernah hilang.
+2. **Multi-start harmony memory**: HM diisi dari banyak seed berbeda.
+3. **Adaptive HMCR/PAR**: eksplorasi di awal, eksploitasi di akhir.
+4. **Local search terarah**: hanya menyentuh slot yang benar-benar melanggar.
+5. **Zero-hard closer**: tahap akhir yang mengisi shift yang kekurangan
+   personel sampai hard mencapai nol.
+6. **Perturbasi & restart adaptif** saat stagnan; **elitism + re-injection**.
 7. **`full_repair()`** dijalankan setelah setiap improvisasi.
 
-### Hasil Benchmark
+### Dataset benchmark
 
-**JATSC — TWR saja** (40 personel, 30 hari, 5 shift), lewat web:
-
-| Konfigurasi | Waktu | Hard | Fitness |
-|---|---|---|---|
-| NI=120, HMS=8 | ~50 s | **0** | 0.9960 |
-
-**Skenario dua sektor** (80 personel = 40 TWR + 40 APP), lewat `bench.py` —
-5 dari 5 run mencapai nol pelanggaran hard:
-
-| Konfigurasi | Waktu | Hard | Fitness |
-|---|---|---|---|
-| NI=150, HMS=10 | 54–63 s | **0** (5/5 run) | 0.9965–0.9967 |
-
-```bash
-python bench.py <NI> <HMS> <local_search_every>
-python bench.py 200 12 5
-```
+`bench.py` memakai dataset sintetis penelitian yang tetap (profil 24 jam
+5 shift, dua tim) agar hasil lama dapat direproduksi. Dataset itu terpisah
+dari aplikasi dan tidak memengaruhi pola kerja di web.
 
 ---
 
@@ -744,35 +731,35 @@ python bench.py 200 12 5
 
 | Endpoint | Fungsi |
 |---|---|
-| `GET /api/constraints/schema` | Skema constraint, bobot, shift, preset lokasi |
-| `GET /api/constraints` | Nilai default sesuai dokumen |
-| `GET /api/demo?category=high&days=30` | Data personel contoh |
-| `POST /api/optimize` | Mulai job — kirim `constraints`, `weights`, `shifts` |
+| `GET /api/patterns` | Daftar pola kerja |
+| `POST /api/patterns` · `PUT/DELETE /api/patterns/<id>` | Kelola pola (admin) |
+| `POST /api/patterns/translate` | Pola dari kalimat biasa (admin) |
+| `GET /api/constraints/schema` | Skema constraint, bobot, parameter pola |
+| `GET /api/demo?pattern=<id>&days=30` | Data personel contoh |
+| `POST /api/optimize` | Mulai job |
 | `GET /api/job/<id>` | Status, progres, dan hasil |
 
 Contoh `POST /api/optimize`:
 ```json
 {
-  "category": "high", "days": 30, "month": "2026-04",
+  "pattern": "tiga-shift", "days": 30, "month": "2026-04",
   "personnel": [
-    {"id":"TWR01","name":"Budi","sector":"TWR",
+    {"id":"P01","name":"Budi",
      "leave_days":[5,6,7],"permit_days":[15],
      "training_days":[],"sick_days":[]}
   ],
-  "constraints": {"max_consecutive_high": 5, "min_controllers_per_shift": 3},
-  "weights":     {"min_staffing": 90},
-  "shifts":      [{"id":"S1","name":"Shift I","start":6,"end":12}],
-  "algo_params": {"hms":12,"ni":200,"hmcr":0.90,"par":0.35}
+  "algorithm": "kma"
 }
 ```
+
+Admin juga boleh mengirim `constraints`, `weights`, dan `shifts` untuk
+menimpa nilai pola pada job tersebut.
 
 ---
 
 ## Referensi
-1. ICAO Annex 11 — *Air Traffic Services*, Appendix 5
-2. ICAO Doc 9426 — *Air Traffic Services Planning Manual*
-3. ICAO Doc 9966 — *Manual for the Oversight of Fatigue Management Approaches*
-4. ATS Fatigue Risk Management Procedure — Airservices Australia (2018)
-5. CAP 670 — *ATS Safety Requirements*, CAA UK (2019)
-6. KP Dirjen Perhubungan Udara PR 15 Tahun 2022 (MOS Part 69-01)
-7. Formulasi Kebutuhan Personel PLLP dengan Manajemen Kelelahan 2025–2029
+1. Geem, Kim & Loganathan (2001). Harmony Search. *Simulation*, 76(2).
+2. Mahlous & Mahlous (2023), fungsi fitness rostering.
+3. Suyanto, Ariyanto & Ariyanto (2022). Komodo Mlipir Algorithm. *Applied Soft Computing*, 114.
+4. Deb et al. (2002). NSGA-II. *IEEE Trans. Evolutionary Computation*.
+5. Mladenovic & Hansen (1997). Variable Neighborhood Search. *Computers & OR*.

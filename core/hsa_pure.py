@@ -1,5 +1,5 @@
 """
-Harmony Search Algorithm (HSA) MURNI untuk rostering ATC.
+Harmony Search Algorithm (HSA) MURNI untuk rostering shift kerja.
 
 Geem, Kim & Loganathan (2001). A New Heuristic Optimization Algorithm:
 Harmony Search. Simulation, 76(2), 60-68.
@@ -52,7 +52,7 @@ from typing import List, Tuple, Dict
 
 from .base import BaseOptimizer, _gap_ok
 from .constraints import (
-    ATCPersonnel, RosterSolution,
+    Personnel, RosterSolution,
     NON_WORK, OFF, LOCKED_CODES,
     full_repair, compute_protected_days, safe_to_assign,
 )
@@ -244,7 +244,7 @@ class PureHarmonySearchOptimizer(BaseOptimizer):
     # MAIN LOOP
     # ==============================================================
 
-    def optimize(self, personnel: List[ATCPersonnel], days: int,
+    def optimize(self, personnel: List[Personnel], days: int,
                  category: str, progress_callback=None
                  ) -> Tuple[RosterSolution, List[float]]:
 
@@ -253,9 +253,9 @@ class PureHarmonySearchOptimizer(BaseOptimizer):
 
         sep = '=' * 68
         print("\n%s" % sep)
-        print("  HARMONY SEARCH ALGORITHM (MURNI) - ATC Rostering")
+        print("  HARMONY SEARCH ALGORITHM (MURNI) - AILO Rostering")
         print("  %s" % ('-' * 64))
-        print("  Personel: %d  |  Hari: %d  |  Kategori: %s"
+        print("  Personel: %d  |  Hari: %d  |  Profil: %s"
               % (len(personnel), days, category.upper()))
         print("  HMS=%d  HMCR=%.2f  PAR=%.2f  BW=%.2f  NI=%d"
               % (self.HMS, self.HMCR, self.PAR, self.BW, self.NI))

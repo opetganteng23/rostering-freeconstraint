@@ -1,5 +1,9 @@
 """
-Benchmark komparatif algoritma penjadwalan ATC.
+Benchmark komparatif algoritma penjadwalan shift kerja.
+
+Dataset sintetis di sini SENGAJA tetap (profil 24 jam 5 shift, dua tim
+berlabel TWR/APP dari studi kasus awal) agar hasil penelitian lama dapat
+direproduksi. Dataset ini terpisah dari pola kerja di aplikasi web.
 
 Menjalankan HSA, GA, NSGA-II, KMA, dan VNS pada DATASET YANG SAMA
 sebanyak N kali run, lalu menghasilkan seluruh tabel yang dibutuhkan
@@ -33,7 +37,7 @@ import statistics
 from typing import List, Dict, Tuple
 
 import core.constraints as K
-from core.constraints import ATCPersonnel, calibrate_normalization
+from core.constraints import Personnel, calibrate_normalization
 from core.harmony_search import HarmonySearchOptimizer
 from core.hsa_pure import PureHarmonySearchOptimizer
 from core.nsga2 import NSGA2Optimizer
@@ -135,10 +139,10 @@ def build_optimizer(key: str, args, C, seed: int):
 # ==================================================================
 
 def make_dataset(n_personnel: int, days: int, seed: int = 42
-                 ) -> Tuple[List[ATCPersonnel], int]:
+                 ) -> Tuple[List[Personnel], int]:
     """
-    Dataset personel ATC sintetis, menyerupai bandara dengan lebih dari
-    1.000 pergerakan per hari (proposal Bab 3.7.1).
+    Dataset personel sintetis penelitian, dua tim dengan beban operasional
+    24 jam (proposal Bab 3.7.1).
 
     Dibangkitkan dengan seed tetap sehingga SELURUH algoritma dan SELURUH
     run memakai dataset yang persis sama.
@@ -159,7 +163,7 @@ def make_dataset(n_personnel: int, days: int, seed: int = 42
         if i % 13 == 0:                      # diklat
             training = [rng.randint(0, days - 1)]
 
-        pers.append(ATCPersonnel(
+        pers.append(Personnel(
             id='%s%02d' % (sec, i), name='Personel %d' % (i + 1),
             category='high', sector=sec,
             leave_days=[d for d in leave if d < days],
@@ -598,7 +602,7 @@ def write_convergence_csv(path: str, results: Dict[str, List[Dict]],
 
 def main():
     ap = argparse.ArgumentParser(
-        description='Benchmark komparatif algoritma penjadwalan ATC')
+        description='Benchmark komparatif algoritma penjadwalan shift kerja')
 
     ap.add_argument('--algos', default=','.join(DEFAULT_ORDER),
                     help='algoritma yang diuji, dipisah koma: %s'
@@ -673,7 +677,7 @@ def main():
 
     sep = '=' * 76
     print("\n%s" % sep)
-    print("  BENCHMARK KOMPARATIF - PENJADWALAN ATC")
+    print("  BENCHMARK KOMPARATIF - PENJADWALAN SHIFT KERJA")
     print("  %s" % ('-' * 72))
     print("  Algoritma  : %s" % ', '.join(ALGORITHMS[a][0] for a in algos))
     print("  Baseline   : %s" % ALGORITHMS[args.baseline][0])

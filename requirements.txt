@@ -1,4 +1,4 @@
-# Dependensi runtime aplikasi web ATC Rostering.
+# Dependensi runtime aplikasi web AILO Rostering.
 #
 Flask==3.0.3
 python-dotenv==1.0.1

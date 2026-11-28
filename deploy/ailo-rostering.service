@@ -1,18 +1,18 @@
-# Unit systemd untuk ATC Rostering System.
+# Unit systemd untuk AILO Rostering.
 #
-# Pasang di /etc/systemd/system/atc-rostering.service lalu:
+# Pasang di /etc/systemd/system/ailo-rostering.service lalu:
 #   sudo systemctl daemon-reload
-#   sudo systemctl enable --now atc-rostering
+#   sudo systemctl enable --now ailo-rostering
 
 [Unit]
-Description=ATC Rostering System (Flask + Gunicorn)
+Description=AILO Rostering (Flask + Gunicorn)
 After=network.target
 
 [Service]
 Type=exec
-User=atc
-Group=atc
-WorkingDirectory=/opt/atc-rostering
+User=ailo
+Group=ailo
+WorkingDirectory=/opt/ailo-rostering
 Environment=PYTHONUNBUFFERED=1
 
 # Job optimisasi memakai CPU intensif lewat NumPy. Tanpa batas ini
@@ -24,7 +24,7 @@ Environment=MKL_NUM_THREADS=2
 # Satu worker: daftar job disimpan di memori proses (app.py:58), sehingga
 # worker kedua tidak akan mengenali job milik worker pertama.
 # --timeout 0 mencegah gunicorn membunuh worker saat job berjalan lama.
-ExecStart=/opt/atc-rostering/venv/bin/gunicorn \
+ExecStart=/opt/ailo-rostering/venv/bin/gunicorn \
     --bind 127.0.0.1:8000 \
     --workers 1 \
     --threads 8 \

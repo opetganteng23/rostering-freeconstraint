@@ -124,7 +124,7 @@ body{background:var(--bg);overflow-x:hidden}
 @keyframes press{0%,80%,100%{transform:scale(1)}88%{transform:scale(.96)}}
 .il-note{text-align:center;font-size:12px;color:var(--ink-3);margin-top:10px}
 
-/* ilustrasi: kategori & periode */
+/* ilustrasi: pola kerja & periode */
 .il-row{display:flex;gap:8px;justify-content:center;margin-bottom:14px}
 .il-chip{padding:8px 16px;border-radius:10px;border:1px solid var(--line-2);background:#fff;font-size:13px;font-weight:650;color:var(--ink-2);
   animation:chipsel 6s infinite}
@@ -272,7 +272,7 @@ footer.lp-foot{border-top:1px solid var(--line);padding:26px 24px;text-align:cen
   <div class="guide reveal" id="guide">
     <div class="g-steps" role="tablist">
       <button class="g-step active" role="tab" data-i="0"><span class="num">1</span><h3>Masuk ke sistem</h3><p>Pakai akun dari admin</p><i class="prog"></i></button>
-      <button class="g-step" role="tab" data-i="1"><span class="num">2</span><h3>Atur kategori dan periode</h3><p>Pilih kategori dan bulan</p><i class="prog"></i></button>
+      <button class="g-step" role="tab" data-i="1"><span class="num">2</span><h3>Pilih pola kerja dan periode</h3><p>Pilih pola kerja dan bulan</p><i class="prog"></i></button>
       <button class="g-step" role="tab" data-i="2"><span class="num">3</span><h3>Masukkan anggota tim</h3><p>Lengkap dengan cuti dan izin</p><i class="prog"></i></button>
       <button class="g-step" role="tab" data-i="3"><span class="num">4</span><h3>Tulis aturan tambahan</h3><p>Dengan kalimat biasa</p><i class="prog"></i></button>
       <button class="g-step" role="tab" data-i="4"><span class="num">5</span><h3>Susun dan unduh</h3><p>Roster jadi dalam hitungan menit</p><i class="prog"></i></button>
@@ -296,14 +296,14 @@ footer.lp-foot{border-top:1px solid var(--line);padding:26px 24px;text-align:cen
       </div>
 
       <div class="g-pane">
-        <h3>Atur kategori dan periode roster</h3>
-        <p>Pilih kategori operasional yang menentukan jumlah dan jam shift, lalu tentukan bulan dan jumlah hari yang akan dijadwalkan.</p>
+        <h3>Pilih pola kerja dan periode roster</h3>
+        <p>Pola kerja menentukan shift, jam kerja, dan aturan utama tim. Pilih pola, lalu tentukan bulan dan jumlah hari yang akan dijadwalkan.</p>
         <ul>
-          <li><i data-icon="check" data-size="17"></i> HIGH untuk operasi 24 jam, MEDIUM dan LOW untuk jam operasi lebih pendek.</li>
-          <li><i data-icon="check" data-size="17"></i> Jam shift dapat diubah admin di Pengaturan lanjutan.</li>
+          <li><i data-icon="check" data-size="17"></i> Tersedia pola 3 shift 24 jam, 2 shift, dan 1 shift harian.</li>
+          <li><i data-icon="check" data-size="17"></i> Admin bisa membuat pola sendiri, cukup dengan kalimat biasa.</li>
         </ul>
         <div class="ill">
-          <div class="il-row"><span class="il-chip">HIGH</span><span class="il-chip">MEDIUM</span><span class="il-chip">LOW</span></div>
+          <div class="il-row"><span class="il-chip">3 shift 24 jam</span><span class="il-chip">2 shift</span><span class="il-chip">1 shift harian</span></div>
           <div class="il-cal" id="il-cal"></div>
         </div>
       </div>
