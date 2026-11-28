@@ -1,14 +1,16 @@
 """
-ATC Rostering System - Flask Web Application
+AILO Rostering - Flask Web Application
 Harmony Search Algorithm (HSA)
-AirNav Indonesia - Fatigue Management 2025-2029
+Penjadwalan shift kerja umum (awalnya dari studi Fatigue Management)
 
 Seluruh nilai constraint dikirim dari web (lihat /api/constraints/schema),
 sehingga perubahan angka tidak memerlukan perubahan kode.
 """
 
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for
+import json
 import threading
+import time
 import uuid
 from datetime import datetime, date
 import sys, os, traceback
@@ -39,6 +41,10 @@ from core.vns import VNSOptimizer
 from core.komodo import KomodoMlipirOptimizer
 from core.custom_rules import RulesStore, RuleError, TEMPLATES
 from core.rule_translator import translate_rule, TranslatorError, is_configured as translator_ready
+from core.accounts import (
+    UserStore, AccountError, public_user, ROLE_LABEL, RESET_TTL_HOURS,
+    smtp_configured, send_reset_email,
+)
 
 # Registry algoritma yang dapat dipilih dari web.
 # Kunci dipakai di request JSON, nilainya (label, kelas).
@@ -69,16 +75,104 @@ jobs: Dict[str, Dict[str, Any]] = {}
 RULES_FILE = os.environ.get('RULES_FILE') or os.path.join(
     os.path.dirname(os.path.abspath(__file__)), 'rules.json')
 rules_store = RulesStore(RULES_FILE)
+
+
+class BuiltinRulesStore:
+    """
+    Pengaturan admin untuk aturan bawaan (WEIGHT_SCHEMA): aturan mana yang
+    dinonaktifkan, dan apakah panel aturan bawaan disembunyikan. Disimpan
+    di builtin_rules.json agar berlaku untuk semua pengguna dan semua job.
+    """
+
+    def __init__(self, path: str):
+        self.path = path
+        self._lock = threading.Lock()
+
+    def _read(self) -> Dict[str, Any]:
+        try:
+            with open(self.path, encoding='utf-8') as fh:
+                data = json.load(fh)
+        except (OSError, ValueError):
+            data = {}
+        valid = {w['field'] for w in WEIGHT_SCHEMA}
+        return {'disabled': [k for k in data.get('disabled', []) if k in valid],
+                'hidden': bool(data.get('hidden', False))}
+
+    def get(self) -> Dict[str, Any]:
+        with self._lock:
+            return self._read()
+
+    def disabled_keys(self) -> List[str]:
+        return self.get()['disabled']
+
+    def update(self, disabled=None, hidden=None) -> Dict[str, Any]:
+        with self._lock:
+            data = self._read()
+            if disabled is not None:
+                valid = {w['field'] for w in WEIGHT_SCHEMA}
+                data['disabled'] = sorted({str(k) for k in disabled} & valid)
+            if hidden is not None:
+                data['hidden'] = bool(hidden)
+            tmp = self.path + '.tmp'
+            with open(tmp, 'w', encoding='utf-8') as fh:
+                json.dump(data, fh, ensure_ascii=False, indent=2)
+            os.replace(tmp, self.path)
+            return data
+
+
+BUILTIN_FILE = os.environ.get('BUILTIN_RULES_FILE') or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), 'builtin_rules.json')
+builtin_store = BuiltinRulesStore(BUILTIN_FILE)
 _jobs_lock = threading.Lock()
 
 
-def _admin_password_configured():
-    return bool(os.environ.get('ADMIN_USERNAME') and
-                os.environ.get('ADMIN_PASSWORD'))
+# ==================================================================
+# AKUN & AUTENTIKASI
+# ==================================================================
+# Akun disimpan di users.json (lihat core/accounts.py). Tidak ada
+# registrasi publik: admin membuat akun dari halaman Kelola Pengguna.
+# Admin pertama dibuat otomatis dari ADMIN_USERNAME / ADMIN_PASSWORD.
+
+USERS_FILE = os.environ.get('USERS_FILE') or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), 'users.json')
+user_store = UserStore(USERS_FILE)
+user_store.ensure_bootstrap_admin(os.environ.get('ADMIN_USERNAME', ''),
+                                  os.environ.get('ADMIN_PASSWORD', ''))
+
+app.config.update(SESSION_COOKIE_SAMESITE='Lax', SESSION_COOKIE_HTTPONLY=True)
+
+# Pembatasan percobaan login sederhana (per username + IP), di memori.
+_login_fail: Dict[str, List[float]] = {}
+_LOGIN_MAX_FAIL, _LOGIN_WINDOW = 5, 300
+
+
+def _login_blocked(key: str) -> bool:
+    now = time.time()
+    hits = [t for t in _login_fail.get(key, []) if now - t < _LOGIN_WINDOW]
+    _login_fail[key] = hits
+    return len(hits) >= _LOGIN_MAX_FAIL
+
+
+def current_user():
+    """Pengguna yang sedang login (dibaca ulang tiap request agar akun yang
+    dinonaktifkan admin langsung kehilangan akses)."""
+    uid = session.get('uid')
+    if not uid:
+        return None
+    u = user_store.get(uid)
+    if not u or not u.get('active'):
+        session.clear()
+        return None
+    return u
 
 
 def _is_admin():
-    return session.get('is_admin') is True
+    u = current_user()
+    return bool(u and u.get('role') == 'admin')
+
+
+def _admin_password_configured():
+    return bool(user_store.list_users())
 
 
 def _admin_required_json():
@@ -93,42 +187,233 @@ def admin_required(view):
     def wrapped(*args, **kwargs):
         if not _is_admin():
             if request.accept_mimetypes.accept_html and not request.path.startswith('/api/'):
-                return redirect(url_for('index', admin_required='1'))
+                return redirect(url_for('app_page', admin_required='1'))
             return _admin_required_json()
         return view(*args, **kwargs)
     return wrapped
 
 
+# Halaman & API yang boleh diakses tanpa login
+_PUBLIC_PATHS = ('/', '/login', '/forgot-password', '/api/auth/login',
+                 '/api/auth/forgot', '/api/auth/reset', '/favicon.ico')
+_PUBLIC_PREFIXES = ('/static/', '/reset-password/')
+
+
+@app.before_request
+def _require_login():
+    path = request.path
+    if path in _PUBLIC_PATHS or path.startswith(_PUBLIC_PREFIXES):
+        return None
+    if current_user():
+        return None
+    if path.startswith('/api/') or path.startswith('/admin/'):
+        return jsonify({'error': 'Silakan login terlebih dahulu.',
+                        'login_required': True}), 401
+    return redirect(url_for('login_page', next=path))
+
+
+@app.context_processor
+def _inject_user():
+    u = current_user()
+    return {'me': public_user(u) if u else None,
+            'role_label': ROLE_LABEL}
+
+
+def _safe_next(target: str) -> str:
+    """Hanya izinkan redirect ke path lokal."""
+    if target and target.startswith('/') and not target.startswith('//'):
+        return target
+    return url_for('app_page')
+
+
 @app.route('/admin/status')
 def admin_status():
+    u = current_user()
     return jsonify({
         'authenticated': _is_admin(),
-        'configured': _admin_password_configured(),
+        'configured': True,
+        'user': public_user(u) if u else None,
     })
 
 
-@app.route('/admin/login', methods=['POST'])
-def admin_login():
-    data = request.json or {}
-    supplied_username = str(data.get('username') or '')
-    supplied = str(data.get('password') or '')
-    configured_username = os.environ.get('ADMIN_USERNAME', '')
-    configured = os.environ.get('ADMIN_PASSWORD', '')
-    if not configured_username or not configured:
-        return jsonify({
-            'error': 'ADMIN_USERNAME dan ADMIN_PASSWORD belum dikonfigurasi.'
-        }), 503
-    if (not hmac.compare_digest(supplied_username, configured_username) or
-            not hmac.compare_digest(supplied, configured)):
-        return jsonify({'error': 'Username atau password admin salah.'}), 401
-    session['is_admin'] = True
-    return jsonify({'authenticated': True})
-
-
 @app.route('/admin/logout', methods=['POST'])
+@app.route('/api/auth/logout', methods=['POST'])
 def admin_logout():
-    session.pop('is_admin', None)
+    session.clear()
     return jsonify({'authenticated': False})
+
+
+@app.route('/api/auth/login', methods=['POST'])
+def api_login():
+    data = request.json or {}
+    login = str(data.get('login') or data.get('username') or '').strip()
+    password = str(data.get('password') or '')
+    key = '%s|%s' % (login.lower(), request.remote_addr)
+    if _login_blocked(key):
+        return jsonify({'error': 'Terlalu banyak percobaan. Coba lagi dalam 5 menit.'}), 429
+    u = user_store.authenticate(login, password)
+    if not u:
+        _login_fail.setdefault(key, []).append(time.time())
+        return jsonify({'error': 'Username/email atau password salah.'}), 401
+    _login_fail.pop(key, None)
+    session.clear()
+    session['uid'] = u['id']
+    session.permanent = bool(data.get('remember'))
+    return jsonify({'user': public_user(u),
+                    'next': _safe_next(str(data.get('next') or ''))})
+
+
+@app.route('/api/auth/me')
+def api_me():
+    return jsonify({'user': public_user(current_user())})
+
+
+@app.route('/api/auth/forgot', methods=['POST'])
+def api_forgot():
+    """
+    Lupa password. Jawaban SELALU sama agar tidak membocorkan akun mana
+    yang terdaftar. Bila SMTP siap dan pengguna punya email, link dikirim
+    lewat email; selain itu permintaan diteruskan ke admin.
+    """
+    data = request.json or {}
+    login = str(data.get('login') or '').strip()
+    u = user_store.find(login)
+    if u and u.get('active'):
+        sent = False
+        if smtp_configured() and u.get('email'):
+            token = user_store.create_reset_token(u['id'])
+            link = url_for('reset_page', token=token, _external=True)
+            sent, err = send_reset_email(u['email'], u.get('name') or u['username'], link)
+            if not sent:
+                print('[WARN] email reset gagal untuk %s: %s' % (u['username'], err))
+        if not sent:
+            user_store.add_reset_request(u['id'])
+    return jsonify({
+        'ok': True,
+        'channel': 'email' if smtp_configured() else 'admin',
+        'message': ('Bila akun ditemukan, link reset dikirim ke email terdaftar. '
+                    'Bila email tidak masuk, admin akan membantu mengatur ulang password kamu.'
+                    if smtp_configured() else
+                    'Permintaan diteruskan ke admin. Admin akan mengirimkan link '
+                    'untuk membuat password baru.'),
+    })
+
+
+@app.route('/api/auth/reset', methods=['POST'])
+def api_reset():
+    data = request.json or {}
+    try:
+        u = user_store.reset_with_token(str(data.get('token') or ''),
+                                        str(data.get('password') or ''))
+    except AccountError as e:
+        return jsonify({'error': str(e)}), 400
+    return jsonify({'ok': True, 'username': u['username']})
+
+
+# -- Kelola pengguna (admin) ------------------------------------------
+
+@app.route('/api/users')
+@admin_required
+def api_users():
+    return jsonify({'users': user_store.list_users(),
+                    'requests': user_store.pending_requests(),
+                    'smtp': smtp_configured(),
+                    'me': current_user()['id']})
+
+
+@app.route('/api/users', methods=['POST'])
+@admin_required
+def api_users_create():
+    d = request.json or {}
+    try:
+        u = user_store.create(d.get('username'), d.get('name'), d.get('email'),
+                              d.get('role', 'user'), d.get('password'))
+    except AccountError as e:
+        return jsonify({'error': str(e)}), 400
+    return jsonify(u), 201
+
+
+@app.route('/api/users/<uid>', methods=['PATCH'])
+@admin_required
+def api_users_update(uid):
+    d = request.json or {}
+    changes = {k: d.get(k) for k in ('name', 'email', 'role', 'active', 'password') if k in d}
+    try:
+        u = user_store.update(uid, current_user()['id'], **changes)
+    except AccountError as e:
+        return jsonify({'error': str(e)}), 400
+    return jsonify(u)
+
+
+@app.route('/api/users/<uid>', methods=['DELETE'])
+@admin_required
+def api_users_delete(uid):
+    try:
+        user_store.delete(uid, current_user()['id'])
+    except AccountError as e:
+        return jsonify({'error': str(e)}), 400
+    return jsonify({'deleted': uid})
+
+
+@app.route('/api/users/<uid>/reset-link', methods=['POST'])
+@admin_required
+def api_users_reset_link(uid):
+    """Buat link reset sekali pakai. Admin menyalin link untuk dikirim ke
+    pengguna; bila SMTP siap dan pengguna punya email, bisa langsung dikirim."""
+    d = request.json or {}
+    u = user_store.get(uid)
+    if not u:
+        return jsonify({'error': 'Pengguna tidak ditemukan.'}), 404
+    token = user_store.create_reset_token(uid)
+    link = url_for('reset_page', token=token, _external=True)
+    emailed = False
+    if d.get('send_email') and smtp_configured() and u.get('email'):
+        emailed, err = send_reset_email(u['email'], u.get('name') or u['username'], link)
+        if not emailed:
+            return jsonify({'link': link, 'emailed': False,
+                            'error': 'Email gagal dikirim: %s' % err})
+    return jsonify({'link': link, 'emailed': emailed,
+                    'expires_hours': RESET_TTL_HOURS})
+
+
+@app.route('/api/reset-requests/<rid>', methods=['DELETE'])
+@admin_required
+def api_reset_request_dismiss(rid):
+    user_store.dismiss_request(rid)
+    return jsonify({'dismissed': rid})
+
+
+# -- Halaman ----------------------------------------------------------
+
+@app.route('/login')
+def login_page():
+    if current_user():
+        return redirect(_safe_next(request.args.get('next', '')))
+    return render_template('login.html', next=request.args.get('next', ''))
+
+
+@app.route('/logout')
+def logout_page():
+    session.clear()
+    return redirect(url_for('login_page'))
+
+
+@app.route('/forgot-password')
+def forgot_page():
+    return render_template('forgot.html', smtp=smtp_configured())
+
+
+@app.route('/reset-password/<token>')
+def reset_page(token):
+    u = user_store.token_user(token)
+    return render_template('reset.html', token=token, valid=bool(u),
+                           username=(u or {}).get('username', ''))
+
+
+@app.route('/users')
+@admin_required
+def users_page():
+    return render_template('users.html')
 
 
 # ==================================================================
@@ -179,7 +464,14 @@ def _first_weekday(month_str: str) -> int:
 # ==================================================================
 
 @app.route('/')
-def index():
+def landing():
+    """Landing page publik."""
+    return render_template('landing.html', me=public_user(current_user()) if current_user() else None)
+
+
+@app.route('/app')
+def app_page():
+    """Aplikasi penjadwalan (wajib login)."""
     return render_template('index.html')
 
 
@@ -219,7 +511,8 @@ def api_constraints():
     return jsonify(default_constraint_values())
 
 
-def _calibrate(personnel, days, category, C, weights, shifts, custom_rules=None):
+def _calibrate(personnel, days, category, C, weights, shifts, custom_rules=None,
+               disabled_keys=None):
     """
     Hitung skala normalisasi bersama untuk satu permintaan.
 
@@ -229,14 +522,16 @@ def _calibrate(personnel, days, category, C, weights, shifts, custom_rules=None)
     try:
         return calibrate_normalization(personnel, days, category, C=C,
                                        weights=weights, samples=8,
-                                       shifts=shifts, custom_rules=custom_rules)
+                                       shifts=shifts, custom_rules=custom_rules,
+                                       disabled_keys=disabled_keys)
     except Exception as e:
         print('[WARN] kalibrasi gagal (%s); memakai estimasi analitis.' % e)
         return None
 
 
 def _build_optimizer(algo_key, C, weights, shifts, first_weekday, _f, days,
-                     calibration=None, fitness_mode='paper', custom_rules=None):
+                     calibration=None, fitness_mode='paper', custom_rules=None,
+                     disabled_keys=None):
     """
     Bangun optimizer sesuai algoritma yang dipilih pengguna.
 
@@ -254,6 +549,7 @@ def _build_optimizer(algo_key, C, weights, shifts, first_weekday, _f, days,
         fitness_mode  = fitness_mode,
         calibration   = calibration,
         custom_rules  = custom_rules,
+        disabled_keys = disabled_keys,
     )
 
     if algo_key == 'hsa':
@@ -370,18 +666,19 @@ def api_optimize():
     # Aturan tambahan aktif diambil SEKALI saat job dimulai (snapshot),
     # sehingga perubahan aturan di tengah proses tidak mengacaukan job.
     custom_rules = rules_store.active_rules()
+    disabled_keys = builtin_store.disabled_keys()
 
     def run():
         try:
             # Kalibrasi normalisasi fitness, dipakai konsisten dalam job ini.
             calib = _calibrate(personnel, days, category, C, weights, shifts,
-                               custom_rules)
+                               custom_rules, disabled_keys)
 
             optimizer = _build_optimizer(
                 algo_key, C, weights, shifts,
                 _first_weekday(month), _f, days,
                 calibration=calib, fitness_mode='gated',
-                custom_rules=custom_rules)
+                custom_rules=custom_rules, disabled_keys=disabled_keys)
 
             def cb(info):
                 with _jobs_lock:
@@ -505,13 +802,14 @@ def api_compare():
         }
 
     custom_rules = rules_store.active_rules()
+    disabled_keys = builtin_store.disabled_keys()
 
     def run():
         try:
             comparisons = []
             first_weekday = _first_weekday(month)
             calib = _calibrate(personnel, days, category, C, weights, shifts,
-                               custom_rules)
+                               custom_rules, disabled_keys)
 
             for idx, key in enumerate(keys):
                 label = ALGORITHMS[key][0]
@@ -527,7 +825,7 @@ def api_compare():
                 optimizer = _build_optimizer(
                     key, C, weights, shifts, first_weekday, _f, days,
                     calibration=calib, fitness_mode='gated',
-                    custom_rules=custom_rules)
+                    custom_rules=custom_rules, disabled_keys=disabled_keys)
 
                 # Progres tiap algoritma dipetakan ke porsinya sendiri pada
                 # bilah progres global, sehingga bilah bergerak mulus dari
@@ -939,6 +1237,30 @@ def api_rules_delete(rid):
     return jsonify({'deleted': rid})
 
 
+
+@app.route('/api/builtin-rules')
+def api_builtin_rules():
+    """Daftar aturan bawaan beserta status aktif dan status sembunyi."""
+    st = builtin_store.get()
+    off = set(st['disabled'])
+    return jsonify({
+        'hidden': st['hidden'],
+        'rules': [{'key': w['field'], 'label': w['label'], 'kind': w['kind'],
+                   'active': w['field'] not in off} for w in WEIGHT_SCHEMA],
+    })
+
+
+@app.route('/api/builtin-rules', methods=['PUT'])
+@admin_required
+def api_builtin_rules_update():
+    data = request.get_json(silent=True) or {}
+    disabled = data.get('disabled')
+    if disabled is not None and not isinstance(disabled, list):
+        return jsonify({'error': 'Format daftar aturan tidak valid.'}), 400
+    builtin_store.update(disabled=disabled, hidden=data.get('hidden'))
+    return api_builtin_rules()
+
+
 @app.route('/api/demo')
 def api_demo():
     """
@@ -1015,7 +1337,7 @@ def api_demo():
             training = [d for d in training if d not in set(leave) | set(permit)]
 
             personnel.append({
-                'id':            '%s%02d' % (sec, idx),
+                'id':            'P%02d' % idx,
                 'name':          '%s %s' % (rnd.choice(first), rnd.choice(last)),
                 'ratings':       [sec],
                 'sector':        sec,

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+{% include 'partials/head.html' %}
+<title>Lupa password · AILO Rostering</title>
+</head>
+<body>
+<div class="auth-page">
+  {% include 'partials/auth_art.html' %}
+  <main class="auth-main">
+    <div class="auth-card">
+      <a class="auth-back" href="{{ url_for('login_page') }}">Kembali ke halaman masuk</a>
+      <h1>Lupa password</h1>
+      <p class="sub">
+        {% if smtp %}Masukkan username atau email. Kami kirimkan link untuk membuat password baru ke email terdaftar.
+        {% else %}Masukkan username atau email. Permintaanmu akan diteruskan ke admin, lalu admin mengirimkan link untuk membuat password baru.{% endif %}
+      </p>
+      <div class="ui-alert ui-alert-ok" id="ok" hidden><i data-icon="circle-check"></i><span></span></div>
+      <div class="ui-alert ui-alert-err" id="err" hidden><i data-icon="circle-alert"></i><span></span></div>
+      <form id="f" novalidate>
+        <div class="ui-field">
+          <label for="login">Username atau email</label>
+          <div class="ui-input-wrap"><i data-icon="mail"></i>
+            <input class="ui-input" id="login" autocomplete="username" required autofocus></div>
+        </div>
+        <button class="ui-btn ui-btn-primary ui-btn-block ui-btn-lg" id="btn" type="submit">
+          <i data-icon="send"></i> {{ 'Kirim link reset' if smtp else 'Minta reset ke admin' }}</button>
+      </form>
+    </div>
+  </main>
+</div>
+<script>
+document.getElementById('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const v=document.getElementById('login').value.trim();
+  const ok=document.getElementById('ok'), err=document.getElementById('err'), btn=document.getElementById('btn');
+  ok.hidden=err.hidden=true;
+  if(!v){err.querySelector('span').textContent='Isi username atau email dulu.';err.hidden=false;return;}
+  btn.disabled=true;
+  try{
+    const r=await fetch('/api/auth/forgot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({login:v})});
+    const d=await r.json();
+    ok.querySelector('span').textContent=d.message; ok.hidden=false;
+    document.getElementById('f').hidden=true;
+  }catch(ex){err.querySelector('span').textContent='Gagal menghubungi server.';err.hidden=false;btn.disabled=false;}
+});
+</script>
+</body>
+</html>

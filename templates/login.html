@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+{% include 'partials/head.html' %}
+<title>Masuk · AILO Rostering</title>
+</head>
+<body>
+<div class="auth-page">
+  {% include 'partials/auth_art.html' %}
+  <main class="auth-main">
+    <div class="auth-card">
+      <div class="auth-mobile-brand">{% include 'partials/brand.html' %}</div>
+      <h1>Masuk</h1>
+      <p class="sub">Gunakan akun yang diberikan oleh admin.</p>
+      <div class="ui-alert ui-alert-err" id="err" hidden><i data-icon="circle-alert"></i><span></span></div>
+      <form id="f" novalidate>
+        <div class="ui-field">
+          <label for="login">Username atau email</label>
+          <div class="ui-input-wrap"><i data-icon="user"></i>
+            <input class="ui-input" id="login" autocomplete="username" required autofocus></div>
+        </div>
+        <div class="ui-field">
+          <label for="pw">Password</label>
+          <div class="ui-input-wrap"><i data-icon="lock"></i>
+            <input class="ui-input" id="pw" type="password" autocomplete="current-password" required>
+            <button type="button" class="ui-eye" onclick="togglePw()" aria-label="Tampilkan password"><i data-icon="eye"></i></button></div>
+        </div>
+        <div class="auth-row">
+          <label class="ui-check"><input type="checkbox" id="remember"> Ingat saya</label>
+          <a href="{{ url_for('forgot_page') }}">Lupa password?</a>
+        </div>
+        <button class="ui-btn ui-btn-primary ui-btn-block ui-btn-lg" id="btn" type="submit">
+          Masuk</button>
+      </form>
+      <p class="auth-foot">Belum punya akun? Akun dibuat oleh admin unit kamu.</p>
+    </div>
+  </main>
+</div>
+<script>
+function togglePw(){const i=document.getElementById('pw');i.type=i.type==='password'?'text':'password';}
+document.getElementById('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err=document.getElementById('err'), btn=document.getElementById('btn');
+  err.hidden=true; btn.disabled=true;
+  try {
+    const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({login:document.getElementById('login').value,
+        password:document.getElementById('pw').value,
+        remember:document.getElementById('remember').checked,
+        next:{{ next|tojson }}})});
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.error||'Gagal masuk.');
+    location.href=d.next||'/app';
+  } catch(ex) {
+    err.querySelector('span').textContent=ex.message; err.hidden=false; btn.disabled=false;
+  }
+});
+</script>
+</body>
+</html>

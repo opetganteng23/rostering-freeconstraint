@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+{% include 'partials/head.html' %}
+<title>Buat password baru · AILO Rostering</title>
+</head>
+<body>
+<div class="auth-page">
+  {% include 'partials/auth_art.html' %}
+  <main class="auth-main">
+    <div class="auth-card">
+      {% if valid %}
+      <h1>Buat password baru</h1>
+      <p class="sub">Untuk akun <b>{{ username }}</b>. Minimal 8 karakter, kombinasi huruf dan angka.</p>
+      <div class="ui-alert ui-alert-err" id="err" hidden><i data-icon="circle-alert"></i><span></span></div>
+      <div class="ui-alert ui-alert-ok" id="ok" hidden><i data-icon="circle-check"></i><span></span></div>
+      <form id="f" novalidate>
+        <div class="ui-field"><label for="p1">Password baru</label>
+          <div class="ui-input-wrap"><i data-icon="key-round"></i>
+            <input class="ui-input" id="p1" type="password" autocomplete="new-password" required autofocus></div></div>
+        <div class="ui-field"><label for="p2">Ulangi password</label>
+          <div class="ui-input-wrap"><i data-icon="key-round"></i>
+            <input class="ui-input" id="p2" type="password" autocomplete="new-password" required></div></div>
+        <button class="ui-btn ui-btn-primary ui-btn-block ui-btn-lg" id="btn" type="submit">
+          <i data-icon="check"></i> Simpan password</button>
+      </form>
+      {% else %}
+      <h1>Link tidak berlaku</h1>
+      <p class="sub">Link reset ini salah, sudah dipakai, atau sudah kedaluwarsa. Minta link baru lewat halaman lupa password.</p>
+      <a class="ui-btn ui-btn-primary ui-btn-block ui-btn-lg" href="{{ url_for('forgot_page') }}">Minta link baru</a>
+      {% endif %}
+      <p class="auth-foot"><a href="{{ url_for('login_page') }}">Kembali ke halaman masuk</a></p>
+    </div>
+  </main>
+</div>
+{% if valid %}
+<script>
+document.getElementById('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const p1=document.getElementById('p1').value, p2=document.getElementById('p2').value;
+  const err=document.getElementById('err'), ok=document.getElementById('ok'), btn=document.getElementById('btn');
+  err.hidden=true;
+  if(p1!==p2){err.querySelector('span').textContent='Kedua password tidak sama.';err.hidden=false;return;}
+  btn.disabled=true;
+  const r=await fetch('/api/auth/reset',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({token:{{ token|tojson }},password:p1})});
+  const d=await r.json();
+  if(!r.ok){err.querySelector('span').textContent=d.error||'Gagal menyimpan.';err.hidden=false;btn.disabled=false;return;}
+  ok.querySelector('span').textContent='Password berhasil diubah. Mengarahkan ke halaman masuk...';ok.hidden=false;
+  document.getElementById('f').hidden=true;
+  setTimeout(()=>location.href='/login',1800);
+});
+</script>
+{% endif %}
+</body>
+</html>

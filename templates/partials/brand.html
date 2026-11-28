@@ -1,0 +1,5 @@
+{# Logo AILO + nama aplikasi. Variabel opsional: brand_href #}
+<a class="ui-brand" href="{{ brand_href or '/' }}" aria-label="AILO Rostering">
+  <img src="{{ url_for('static', filename='img/logo-ailo.png') }}" alt="AILO">
+  <span class="brand-sep"></span><span class="brand-name">Rostering</span>
+</a>

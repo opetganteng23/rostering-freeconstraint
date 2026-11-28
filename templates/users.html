@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+{% include 'partials/head.html' %}
+<title>Kelola Pengguna · AILO Rostering</title>
+</head>
+<body>
+{% set active = 'users' %}
+{% include 'partials/topbar.html' %}
+
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1>Kelola Pengguna</h1>
+      <p>Akun hanya bisa dibuat oleh admin. Pengguna biasa dapat membuat roster, admin dapat mengubah aturan dan konfigurasi.</p>
+    </div>
+    <button class="ui-btn ui-btn-primary" onclick="openCreate()"><i data-icon="user-plus"></i> Tambah pengguna</button>
+  </div>
+
+  <section class="card card-pad" id="req-card" style="margin-bottom:20px;display:none">
+    <div class="card-title"><i data-icon="bell" style="color:var(--amber)"></i> Permintaan reset password</div>
+    <p class="muted" style="font-size:14px;margin-bottom:12px">Buat link reset lalu kirimkan ke pengguna lewat WhatsApp/email kantor. Link berlaku 24 jam dan hanya bisa dipakai sekali.</p>
+    <div id="req-list"></div>
+  </section>
+
+  <section class="card">
+    <div class="table-wrap">
+      <table class="ui-table">
+        <thead><tr><th>Pengguna</th><th>Peran</th><th>Status</th><th>Terakhir masuk</th><th></th></tr></thead>
+        <tbody id="rows"><tr><td colspan="5" class="muted">Memuat...</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+  <p class="muted" style="font-size:13px;margin-top:14px" id="smtp-note"></p>
+</main>
+
+<!-- Modal tambah / ubah -->
+<div class="modal" id="m-user" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <h3 id="mu-title">Tambah pengguna</h3>
+    <p class="sub" id="mu-sub">Pengguna masuk dengan username atau email beserta password ini.</p>
+    <div class="ui-alert ui-alert-err" id="mu-err" hidden><i data-icon="circle-alert"></i><span></span></div>
+    <div class="ui-field"><label>Nama lengkap</label><input class="ui-input" id="mu-name"></div>
+    <div class="ui-field" id="mu-username-f"><label>Username</label><input class="ui-input" id="mu-username" autocomplete="off"></div>
+    <div class="ui-field"><label>Email <span class="muted">(opsional, untuk lupa password)</span></label><input class="ui-input" id="mu-email" type="email"></div>
+    <div class="ui-field"><label>Peran</label>
+      <select class="ui-input" id="mu-role"><option value="user">Pengguna</option><option value="admin">Admin</option></select></div>
+    <div class="ui-field" id="mu-pw-f"><label>Password awal</label><input class="ui-input" id="mu-pw" type="text" autocomplete="off">
+      <span class="ui-hint">Minimal 8 karakter, kombinasi huruf dan angka.</span></div>
+    <div class="modal-actions">
+      <button class="ui-btn ui-btn-ghost" onclick="closeM('m-user')">Batal</button>
+      <button class="ui-btn ui-btn-primary" id="mu-save" onclick="saveUser()"><i data-icon="check"></i> Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal link reset -->
+<div class="modal" id="m-link" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <h3>Link reset password</h3>
+    <p class="sub" id="ml-sub"></p>
+    <div class="copy-box"><span id="ml-link" style="flex:1"></span>
+      <button class="ui-btn ui-btn-soft ui-btn-sm" onclick="copyLink()"><i data-icon="copy" data-size="15"></i> Salin</button></div>
+    <div class="modal-actions" style="margin-top:18px">
+      <button class="ui-btn ui-btn-primary" onclick="closeM('m-link')">Selesai</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<script>
+let U = {users: [], requests: [], me: null, smtp: false}, editing = null;
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(msg, type='') {
+  const t = document.createElement('div'); t.className = 'toast ' + type; t.textContent = msg;
+  document.getElementById('toasts').appendChild(t); setTimeout(() => t.remove(), 3800);
+}
+function openM(id){document.getElementById(id).classList.add('open');}
+function closeM(id){document.getElementById(id).classList.remove('open');}
+async function api(url, opts={}) {
+  const r = await fetch(url, Object.assign({headers: {'Content-Type': 'application/json'}}, opts));
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Terjadi kesalahan.');
+  return d;
+}
+function fmt(ts){ if(!ts) return '<span class="muted">Belum pernah</span>';
+  const d=new Date(ts); return d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})+', '+d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}); }
+
+async function load() {
+  U = await api('/api/users');
+  document.getElementById('smtp-note').textContent = U.smtp
+    ? 'Pengiriman email aktif: link reset dapat dikirim langsung ke email pengguna.'
+    : 'Pengiriman email belum dikonfigurasi (SMTP di .env). Link reset disalin dan dikirim manual oleh admin.';
+  render();
+}
+
+function render() {
+  document.getElementById('rows').innerHTML = U.users.map(u => `
+    <tr>
+      <td><div class="who"><span class="avatar">${esc((u.name||u.username)[0]||'?').toUpperCase()}</span>
+        <div><b>${esc(u.name)}${u.id===U.me?' <span class="muted" style="font-weight:400">(kamu)</span>':''}</b>
+        <small>${esc(u.username)}${u.email?' · '+esc(u.email):''}</small></div></div></td>
+      <td><span class="pill ${u.role==='admin'?'pill-admin':'pill-user'}">${u.role==='admin'?'Admin':'Pengguna'}</span></td>
+      <td><span class="pill ${u.active?'pill-on':'pill-off'}">${u.active?'Aktif':'Nonaktif'}</span></td>
+      <td style="font-size:13.5px">${fmt(u.last_login)}</td>
+      <td><div class="row-actions">
+        <button class="ui-btn ui-btn-ghost ui-btn-sm" onclick="openEdit('${u.id}')"><i data-icon="pencil" data-size="15"></i> Ubah</button>
+        <button class="ui-btn ui-btn-ghost ui-btn-sm" onclick="resetLink('${u.id}')"><i data-icon="key-round" data-size="15"></i> Link reset</button>
+        ${u.id===U.me?'':`<button class="ui-btn ui-btn-ghost ui-btn-sm" onclick="toggleActive('${u.id}',${!u.active})">
+          <i data-icon="${u.active?'user-x':'user-check'}" data-size="15"></i> ${u.active?'Nonaktifkan':'Aktifkan'}</button>
+        <button class="ui-btn ui-btn-danger ui-btn-sm" onclick="delUser('${u.id}')" aria-label="Hapus"><i data-icon="trash-2" data-size="15"></i></button>`}
+      </div></td>
+    </tr>`).join('');
+  const rc = document.getElementById('req-card');
+  rc.style.display = U.requests.length ? '' : 'none';
+  document.getElementById('req-list').innerHTML = U.requests.map(r => `
+    <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)">
+      <span class="avatar">${esc((r.name||r.username)[0]).toUpperCase()}</span>
+      <div style="flex:1"><b>${esc(r.name)}</b> <span class="muted">(${esc(r.username)})</span>
+        <div class="muted" style="font-size:13px">Diminta ${fmt(r.requested_at)}</div></div>
+      <button class="ui-btn ui-btn-primary ui-btn-sm" onclick="resetLink('${r.user_id}')"><i data-icon="link" data-size="15"></i> Buat link reset</button>
+      <button class="ui-btn ui-btn-ghost ui-btn-sm" onclick="dismissReq('${r.id}')">Abaikan</button>
+    </div>`).join('');
+  Icons.render();
+}
+
+function openCreate() {
+  editing = null;
+  document.getElementById('mu-title').textContent = 'Tambah pengguna';
+  document.getElementById('mu-sub').textContent = 'Pengguna masuk dengan username atau email beserta password ini.';
+  ['mu-name','mu-username','mu-email','mu-pw'].forEach(i => document.getElementById(i).value = '');
+  document.getElementById('mu-role').value = 'user';
+  document.getElementById('mu-username-f').style.display = '';
+  document.getElementById('mu-pw-f').style.display = '';
+  document.getElementById('mu-err').hidden = true;
+  openM('m-user');
+}
+function openEdit(id) {
+  const u = U.users.find(x => x.id === id); editing = u;
+  document.getElementById('mu-title').textContent = 'Ubah pengguna';
+  document.getElementById('mu-sub').textContent = 'Username: ' + u.username;
+  document.getElementById('mu-name').value = u.name || '';
+  document.getElementById('mu-email').value = u.email || '';
+  document.getElementById('mu-role').value = u.role;
+  document.getElementById('mu-username-f').style.display = 'none';
+  document.getElementById('mu-pw-f').style.display = 'none';
+  document.getElementById('mu-err').hidden = true;
+  openM('m-user');
+}
+async function saveUser() {
+  const err = document.getElementById('mu-err'); err.hidden = true;
+  const body = {name: document.getElementById('mu-name').value, email: document.getElementById('mu-email').value,
+                role: document.getElementById('mu-role').value};
+  try {
+    if (editing) await api('/api/users/' + editing.id, {method: 'PATCH', body: JSON.stringify(body)});
+    else await api('/api/users', {method: 'POST', body: JSON.stringify(Object.assign(body, {
+      username: document.getElementById('mu-username').value, password: document.getElementById('mu-pw').value}))});
+    closeM('m-user'); toast(editing ? 'Perubahan disimpan.' : 'Pengguna ditambahkan.', 'ok'); load();
+  } catch (e) { err.querySelector('span').textContent = e.message; err.hidden = false; }
+}
+async function toggleActive(id, active) {
+  try { await api('/api/users/' + id, {method: 'PATCH', body: JSON.stringify({active})});
+    toast(active ? 'Akun diaktifkan.' : 'Akun dinonaktifkan.', 'ok'); load(); }
+  catch (e) { toast(e.message, 'err'); }
+}
+async function delUser(id) {
+  const u = U.users.find(x => x.id === id);
+  if (!confirm('Hapus akun ' + u.username + '? Tindakan ini tidak bisa dibatalkan.')) return;
+  try { await api('/api/users/' + id, {method: 'DELETE'}); toast('Akun dihapus.', 'ok'); load(); }
+  catch (e) { toast(e.message, 'err'); }
+}
+async function resetLink(id) {
+  const u = U.users.find(x => x.id === id);
+  const send = U.smtp && u.email && confirm('Kirim link reset langsung ke ' + u.email + '?\n\nPilih Batal untuk hanya menyalin link.');
+  try {
+    const d = await api('/api/users/' + id + '/reset-link', {method: 'POST', body: JSON.stringify({send_email: !!send})});
+    document.getElementById('ml-link').textContent = d.link;
+    document.getElementById('ml-sub').textContent = d.emailed
+      ? 'Link sudah dikirim ke ' + u.email + '. Salinannya ada di bawah.'
+      : (d.error ? d.error + '. Salin link di bawah dan kirimkan manual.' :
+         'Kirimkan link ini ke ' + (u.name || u.username) + '. Berlaku ' + (d.expires_hours || 24) + ' jam, sekali pakai.');
+    openM('m-link'); load();
+  } catch (e) { toast(e.message, 'err'); }
+}
+async function dismissReq(id) { await api('/api/reset-requests/' + id, {method: 'DELETE'}); load(); }
+function copyLink() {
+  navigator.clipboard.writeText(document.getElementById('ml-link').textContent)
+    .then(() => toast('Link disalin.', 'ok'), () => toast('Salin manual link di atas.', 'err'));
+}
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); }));
+load().catch(e => toast(e.message, 'err'));
+</script>
+</body>
+</html>

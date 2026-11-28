@@ -3,9 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ATC Rostering | AirNav Indonesia</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<title>Penjadwalan · AILO Rostering</title>
+{% include 'partials/head.html' %}
 <style>
 /* ── Design tokens ── */
 :root {
@@ -299,20 +298,20 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
 .rtbl td{border:1px solid var(--bdr);padding:0;text-align:center}
 .rtbl td:first-child{position:sticky;left:0;background:var(--surf);padding:5px 10px;
   text-align:left;z-index:5;white-space:nowrap}
-/* Sel roster — warna SOLID dengan teks putih agar terbaca jelas.
-   Rona tiap shift sengaja dijauhkan (biru → hijau-toska → kuning → oranye
-   → ungu) supaya urutan pagi→malam terbaca sekaligus mudah dibedakan,
+/* Sel roster - warna SOLID dengan teks putih agar terbaca jelas.
+   Rona tiap shift sengaja dijauhkan (biru ke hijau-toska ke kuning ke oranye
+   ke ungu) supaya urutan pagikemalam terbaca sekaligus mudah dibedakan,
    termasuk oleh mata yang lemah membedakan merah-hijau. */
 .cell{width:34px;height:32px;display:flex;align-items:center;justify-content:center;
   font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.02em;
   border-radius:3px;transition:transform .12s,box-shadow .12s}
 .cell:hover{transform:scale(1.12);box-shadow:0 2px 8px rgba(0,0,0,.28);
   position:relative;z-index:4}
-.cell-S1{background:#0b3d91;color:#fff}    /* Shift I   — biru tua   */
-.cell-S2{background:#00767c;color:#fff}    /* Shift II  — toska      */
-.cell-S3{background:#ffd54a;color:#3a2a00} /* Shift III — kuning     */
-.cell-S4{background:#f07818;color:#2b1300} /* Shift IV  — oranye     */
-.cell-S5{background:#7e3ff2;color:#fff;    /* Shift V   — ungu       */
+.cell-S1{background:#0b3d91;color:#fff}    /* Shift I   - biru tua   */
+.cell-S2{background:#00767c;color:#fff}    /* Shift II  - toska      */
+.cell-S3{background:#ffd54a;color:#3a2a00} /* Shift III - kuning     */
+.cell-S4{background:#f07818;color:#2b1300} /* Shift IV  - oranye     */
+.cell-S5{background:#7e3ff2;color:#fff;    /* Shift V   - ungu       */
   box-shadow:inset 0 0 0 2px #2a0e6b}      /* garis tepi = penanda   */
                                            /* dinas malam, terbaca   */
                                            /* tanpa bergantung warna */
@@ -558,34 +557,149 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
 
 ::-webkit-scrollbar{width:5px;height:5px}
 ::-webkit-scrollbar-thumb{background:var(--bdr2);border-radius:3px}
+
+/* ══════════════════════════════════════════════════════
+   TEMA CLOUD WHITE - menimpa token & gaya lama di atas.
+   Latar polos; warna hanya untuk aksen dan data jadwal (sel shift).
+   Font: SF Pro (perangkat Apple) / Inter (lainnya).
+   ══════════════════════════════════════════════════════ */
+:root{
+  --bg:#f7f8fa; --surf:#ffffff; --surf2:#f2f4f6; --bdr:#e6e8ec; --bdr2:#d3d8df;
+  --acc:#0b7a93; --acc2:#08657a; --green:#059669; --amber:#d97706; --red:#e11d48;
+  --purple:#7c5cff; --cyan:#0891b2; --tx:#111827; --tx2:#4b5563; --tx3:#9aa3af;
+  --sans:var(--font); --mono:var(--font); --r:10px; --rl:16px;
+}
+body{font-family:var(--font);font-variant-numeric:tabular-nums;background:var(--bg)}
+body::before{display:none}
+body:not(.is-admin) .admin-only{display:none!important}
+.main{height:calc(100vh - 64px);grid-template-columns:360px 1fr}
+
+/* Sidebar */
+.sidebar{background:var(--surf);border-right:1px solid var(--bdr)}
+.sidebar::-webkit-scrollbar{width:6px}
+.sec{padding:18px 20px;border-bottom:1px solid var(--bdr)}
+.sec-title{font-family:var(--font);font-size:15px;font-weight:650;letter-spacing:-.01em;
+  color:var(--tx);text-transform:none;margin-bottom:14px;gap:8px}
+.sec-title::after{display:none}
+.sec-title .ic{color:var(--acc)}
+.step-n{width:24px;height:24px;border-radius:8px;background:var(--acc);color:#fff;display:inline-grid;
+  place-items:center;font-size:12.5px;font-weight:700;flex-shrink:0}
+.sub-l{display:block;font-size:12.5px;font-weight:600;color:var(--tx2);margin-bottom:8px}
+.count-pill{margin-left:auto;font-size:12px;font-weight:600;color:var(--acc);background:#e8f3f6;
+  padding:3px 10px;border-radius:999px}
+label{font-size:12.5px;color:var(--tx2);font-weight:550}
+input,select,textarea{font-family:var(--font)!important;font-size:13.5px;border-radius:10px;
+  background:#fff;border-color:var(--bdr2);padding:8px 11px}
+input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 4px rgba(11,122,147,.12)}
+
+/* Category */
+.cat-btn{font-family:var(--font);font-size:13px;font-weight:650;border-radius:10px;padding:10px 4px;
+  background:#fff;letter-spacing:.01em}
+.cat-btn[data-cat="high"].active{background:#fdecf0;border-color:#f7b5c4;color:var(--red)}
+.cat-btn[data-cat="medium"].active{background:#fff6e5;border-color:#fcd99b;color:#b45309}
+.cat-btn[data-cat="low"].active{background:#e7f8f1;border-color:#a7e6cc;color:#047857}
+.cbox{background:var(--surf2);border:none;border-radius:12px;font-size:12.5px;padding:10px 14px}
+.cbox .cv{font-family:var(--font);color:var(--tx);font-weight:650}
+
+/* Buttons */
+.btn{font-family:var(--font);border-radius:10px;font-size:13px;font-weight:600;gap:7px}
+.btn-sm{background:#fff;border:1px solid var(--bdr2);color:var(--tx);padding:7px 12px;font-size:12.5px}
+.btn-sm:hover{border-color:var(--acc);color:var(--acc)}
+.btn-add{background:#f2f8f9;border:1px dashed #b9dbe3;color:var(--acc);border-radius:10px;padding:9px;font-size:13px}
+.btn-run{background:var(--acc);color:#fff;border-radius:14px;font-size:15px;padding:14px;box-shadow:none}
+.btn-run:hover{background:var(--acc2);filter:none;transform:translateY(-1px)}
+.btn-cmp{background:var(--acc);color:#fff}
+.spin{animation:spin360 1s linear infinite}
+@keyframes spin360{to{transform:rotate(360deg)}}
+
+/* Sticky tombol jalankan di bawah sidebar */
+#run-btn{position:relative}
+.sidebar > .sec:last-child{position:sticky;bottom:0;background:#fff;box-shadow:0 -8px 20px -12px rgba(17,24,39,.25);
+  backdrop-filter:blur(10px);border-top:1px solid var(--bdr);border-bottom:none;z-index:5}
+
+/* Personel */
+.pcard{background:#fff;border-radius:12px;padding:11px 12px}
+.pcard:hover{border-color:#b9dbe3;box-shadow:0 4px 14px -8px rgba(17,24,39,.25)}
+.pav,.pinfo .av{background:var(--acc);color:#fff}
+.pid{font-family:var(--font)}
+.bulk-btn{font-family:var(--font)!important;border-radius:8px!important}
+
+/* Info box */
+.info-box{background:#f2f8f9;border:1px solid #d6eaef;border-radius:12px;font-size:12px;color:var(--tx2)}
+.info-box strong{color:var(--acc)}
+
+/* Pengaturan lanjutan (admin) */
+.adv{border-bottom:1px solid var(--bdr)}
+.adv > summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;column-gap:10px;align-items:center;padding:16px 20px;
+  font-size:14.5px;font-weight:650;color:var(--tx)}
+.adv > summary::-webkit-details-marker{display:none}
+.adv > summary .ic{color:var(--acc)}
+.adv > summary .adv-sub{grid-column:2;grid-row:2;font-size:12px;font-weight:500;color:var(--tx3)}
+.adv > summary .adv-chev{grid-column:3;grid-row:1/3}
+.adv > summary .adv-chev{margin-left:auto;color:var(--tx3);transition:transform .2s}
+.adv[open] > summary .adv-chev{transform:rotate(180deg)}
+.adv > summary:hover{background:var(--surf2)}
+.adv .sec{border-bottom:none;border-top:1px solid var(--bdr);background:#fbfcfe}
+
+/* Bagian admin disembunyikan untuk pengguna biasa (tidak sekadar dikunci) */
+.admin-config:not(.admin-unlocked){display:none!important}
+.admin-config:not(.admin-unlocked)::after{display:none}
+
+/* Konten */
+.content{background:var(--bg)}
+.status-bar{background:#fff;padding:12px 24px;font-size:13.5px}
+.tabs{padding:0 24px;gap:4px;background:#fff}
+.tab{font-size:13.5px;font-weight:600;padding:13px 14px;color:var(--tx3)}
+.tab.active{color:var(--acc);border-color:var(--acc)}
+.tp{padding:24px}
+.empty .e-title{font-family:var(--font);letter-spacing:-.02em;font-size:22px}
+.cst-head{font-family:var(--font)!important;letter-spacing:0!important;text-transform:none!important;
+  font-size:13px!important;font-weight:600!important;color:var(--tx)!important;border-radius:10px}
+.vi-key{font-family:var(--font)}
+.rule-tag{font-family:var(--font);font-size:10.5px;padding:2px 7px;margin-right:6px}
+.notif{font-family:var(--font);border-radius:12px;font-size:13.5px;top:auto;bottom:24px;right:24px;
+  background:#fff!important;box-shadow:0 12px 30px -12px rgba(17,24,39,.35);border:1px solid var(--bdr);border-left:4px solid}
+.n-ok{border-left-color:var(--green)!important}.n-err{border-left-color:var(--red)!important}
+
+@media (max-width: 900px){
+  .main{height:auto}
+  .sidebar > .sec:last-child{position:static}
+}
+
+.prog-fill,.hfill{background:var(--acc)}
+.sc::before{background:var(--acc)}
+.sidebar{background:#fff}
+.sec-title .ic,.adv > summary .ic{color:var(--acc)}
+.info-box{background:var(--surf2);border:none}
+.info-box strong{color:var(--tx)}
+
+/* Aturan bawaan */
+.bi-opt{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--bdr);border-radius:12px;
+  margin-bottom:10px;cursor:pointer}
+.bi-opt b{display:block;font-size:13px;color:var(--tx);font-weight:600}
+.bi-opt small{display:block;font-size:11.5px;color:var(--tx3);font-weight:450}
+.bi-opt > span:first-child{flex:1}
+.bi-actions{display:flex;gap:6px;margin-bottom:10px}
+.bi-row{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--bdr);cursor:pointer;
+  font-size:13px;color:var(--tx);font-weight:500}
+.bi-row:last-child{border-bottom:none}
+.bi-row .bi-lbl{flex:1}
+.bi-row.off .bi-lbl{color:var(--tx3);text-decoration:line-through}
+.bi-row .rule-tag{flex-shrink:0;width:76px;text-align:center}
+#builtin-list{margin-bottom:12px}
+.count-pill:empty{display:none}
+/* Sektor & rating adalah data internal; tidak relevan untuk rostering umum */
+.pf-internal{display:none!important}
+/* Saat aturan bawaan disembunyikan, pengguna biasa tidak melihat ringkasannya */
+body.builtin-hidden:not(.is-admin) #cat-cbox{display:none}
 </style>
 </head>
 <body>
 <div class="shell">
 
 <!-- HEADER -->
-<header>
-  <div class="logo">
-    <div>
-      <div class="logo-text">ATC ROSTERING SYSTEM</div>
-      <span class="logo-sub">AirNav Indonesia</span>
-    </div>
-  </div>
-  <nav class="nav">
-    <button class="nav-btn active" id="nav-roster" onclick="setMode('roster')">
-      Penjadwalan
-    </button>
-    <button class="nav-btn" id="nav-compare" onclick="setMode('compare')">
-      Perbandingan
-    </button>
-    <a class="nav-btn nav-link" href="/eksperimen">
-      Eksperimen
-    </a>
-    <button class="nav-btn" id="admin-btn" onclick="openAdminLogin()">
-      <span id="admin-label">Admin</span>
-    </button>
-  </nav>
-</header>
+{% set active = 'roster' %}
+{% include 'partials/topbar.html' %}
 
 <div class="main">
 
@@ -594,7 +708,8 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
 
   <!-- Kategori -->
   <div class="sec">
-    <div class="sec-title">Kategori Bandara</div>
+    <div class="sec-title"><span class="step-n">1</span> Kategori &amp; periode</div>
+    <label class="sub-l">Kategori operasional</label>
     <div class="cat-tabs">
       <button class="cat-btn" data-cat="high"   onclick="setCat('high')">HIGH</button>
       <button class="cat-btn active" data-cat="medium" onclick="setCat('medium')">MEDIUM</button>
@@ -603,11 +718,9 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
     <div class="cbox" id="cat-cbox">
       <div id="constraint-summary"></div>
     </div>
-  </div>
 
-  <!-- Konfigurasi -->
-  <div class="sec">
-    <div class="sec-title">Konfigurasi Roster</div>
+    <!-- Konfigurasi -->
+    <label class="sub-l" style="margin-top:14px">Periode roster</label>
     <div class="row2">
       <div class="fg"><label>Jumlah Hari</label>
         <input type="number" id="days" value="30" min="7" max="31"></div>
@@ -623,8 +736,8 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
   <!-- Personel -->
   <div class="sec" style="flex:1">
     <div class="sec-title">
-      Personel ATC
-      <span style="margin-left:auto;font-family:var(--mono);font-size:9px;color:var(--acc)" id="pcount">0 orang</span>
+      <span class="step-n">2</span> Personel
+      <span class="count-pill" id="pcount">0 orang</span>
     </div>
     <div class="pfilter">
       <input type="search" id="p-search" placeholder="Cari nama / ID…"
@@ -656,50 +769,95 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
     <div id="pers-list"></div>
     <button class="btn btn-sm" id="p-more" style="width:100%;margin-top:6px;display:none"
             onclick="showMoreP()">Tampilkan lebih banyak</button>
-    <button class="btn btn-add" onclick="addP()">+ Tambah Personel</button>
+    <button class="btn btn-add" onclick="addP()"><i data-icon="plus" data-size="15"></i> Tambah personel</button>
     <div style="display:flex;gap:6px;margin-top:6px">
-      <button class="btn btn-sm" style="flex:1" onclick="loadDemo()">Demo Data</button>
-      <button class="btn btn-sm" style="flex:1" onclick="clearP()">Hapus Semua</button>
+      <button class="btn btn-sm" style="flex:1" onclick="loadDemo()"><i data-icon="refresh-cw" data-size="14"></i> Data demo</button>
+      <button class="btn btn-sm" style="flex:1" onclick="clearP()"><i data-icon="trash-2" data-size="14"></i> Hapus semua</button>
     </div>
   </div>
 
+  <!-- Aturan tambahan free text -->
+  <div class="sec" id="rules-sec">
+    <div class="sec-title">
+      <span class="step-n">3</span> Aturan tambahan free text
+      <span class="count-pill" id="rules-count"></span>
+    </div>
+    <div id="rules-editor" style="display:none">
+      <textarea id="rule-text" class="rule-ta" rows="3" maxlength="2000"
+        placeholder="Tulis aturan dengan bahasa biasa, mis. &quot;Setiap personel maksimal 2 kali shift malam dalam seminggu&quot;"></textarea>
+      <button class="btn btn-sm" id="rule-tr-btn" style="width:100%;margin-top:6px"
+              onclick="translateRule()"><i data-icon="wand-sparkles" data-size="15"></i> Proses aturan</button>
+      <div id="rule-preview"></div>
+    </div>
+    <div id="rules-list"></div>
+    <div class="info-box" style="font-size:9.5px">
+      Admin menulis aturan dengan <strong>kalimat biasa</strong>, lalu menekan
+      <strong>Proses aturan</strong>. Setelah dicek dan disimpan, aturan aktif
+      berlaku untuk semua pengguna di setiap penyusunan roster.
+    </div>
+  </div>
+
+  <!-- Aturan bawaan: admin dapat menonaktifkan / menyembunyikan -->
+  <div class="sec admin-only" id="builtin-sec">
+    <div class="sec-title">
+      <i data-icon="list-checks" data-size="16"></i> Aturan bawaan
+      <span class="count-pill" id="builtin-count"></span>
+    </div>
+    <label class="bi-opt">
+      <span><b>Sembunyikan dari pengguna</b><small>Pengguna hanya melihat aturan tambahan free text</small></span>
+      <span class="ui-switch"><input type="checkbox" id="bi-hidden" onchange="saveBuiltin({hidden:this.checked})"><span></span></span>
+    </label>
+    <div class="bi-actions">
+      <button class="btn btn-sm" style="flex:1" onclick="setAllBuiltin(true)"><i data-icon="toggle-right" data-size="15"></i> Aktifkan semua</button>
+      <button class="btn btn-sm" style="flex:1" onclick="setAllBuiltin(false)"><i data-icon="toggle-left" data-size="15"></i> Nonaktifkan semua</button>
+    </div>
+    <div id="builtin-list"></div>
+    <div class="info-box" style="font-size:9.5px">
+      Aturan yang dinonaktifkan tidak lagi dihitung sebagai pelanggaran oleh algoritma
+      mana pun. Gunakan aturan tambahan free text untuk menggantinya bila perlu.
+    </div>
+  </div>
+
+  <details class="adv admin-only">
+    <summary><i data-icon="settings" data-size="16"></i> Pengaturan lanjutan
+      <span class="adv-sub">Jam shift, nilai constraint, bobot</span>
+      <i data-icon="chevron-down" data-size="16" class="adv-chev"></i></summary>
   <!-- Definisi Shift (editable) -->
   <div class="sec admin-config">
-    <div class="sec-title">Jam Shift</div>
+    <div class="sec-title"><i data-icon="clock" data-size="16"></i> Jam shift</div>
     <div class="cst-group" id="shift-group">
       <div class="cst-head" onclick="this.parentNode.classList.toggle('closed')">
-        DEFINISI SHIFT <span class="chev">▼</span>
+        Definisi shift <span class="chev"><i data-icon="chevron-down" data-size="15"></i></span>
       </div>
       <div class="cst-body" id="shift-body"></div>
     </div>
     <div class="info-box" style="font-size:9.5px">
       Ubah jam mulai/selesai tiap shift. Titik ungu menandai shift yang
-      masuk <strong>window dinas malam</strong> (ICAO Doc 9966).
+      masuk <strong>rentang shift malam</strong>.
     </div>
   </div>
 
   <!-- Constraint (editable dari web) -->
   <div class="sec admin-config">
     <div class="sec-title">
-      Nilai Constraint
+      <i data-icon="shield-check" data-size="16"></i> Nilai constraint
       <span style="margin-left:auto;font-family:var(--mono);font-size:9px;color:var(--amber)"
             id="cst-changed"></span>
     </div>
     <div class="cst-actions">
-      <button class="btn btn-sm" style="flex:1" onclick="resetConstraints()">↺ Default Dokumen</button>
-      <button class="btn btn-sm" style="flex:1" onclick="toggleAllGroups()">⇕ Buka/Tutup</button>
+      <button class="btn btn-sm" style="flex:1" onclick="resetConstraints()"><i data-icon="rotate-ccw" data-size="15"></i> Nilai bawaan</button>
+      <button class="btn btn-sm" style="flex:1" onclick="toggleAllGroups()"><i data-icon="layers" data-size="15"></i> Buka/tutup semua</button>
     </div>
     <div id="cst-list"></div>
     <div class="info-box" style="font-size:9.5px">
-      Semua angka di atas berasal dari <strong>Dokumen Fatigue Management
-      2025-2029</strong>. Nilai dapat diubah langsung di sini tanpa mengubah
-      kodingan — arahkan kursor ke label untuk melihat rujukan pasalnya.
+      Angka di atas adalah nilai bawaan aturan kerja. Nilai dapat diubah langsung
+      di sini tanpa mengubah kodingan. Arahkan kursor ke label untuk melihat rujukannya.
     </div>
   </div>
 
   <!-- Bobot penalti -->
   <div class="sec admin-config">
-    <div class="sec-title">Bobot Penalti</div>
+    <div class="sec-title"><i data-icon="scale" data-size="16"></i> Bobot penalti</div>
     <div id="wgt-list"></div>
     <div class="info-box" style="font-size:9.5px">
       Bobot menentukan seberapa keras algoritma menghindari tiap pelanggaran.
@@ -708,32 +866,11 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
     </div>
   </div>
 
-  <!-- Aturan tambahan (teks bebas, diterjemahkan Claude) -->
-  <div class="sec" id="rules-sec">
-    <div class="sec-title">
-      Aturan Tambahan
-      <span style="margin-left:auto;font-family:var(--mono);font-size:9px;color:var(--tx3)"
-            id="rules-count"></span>
-    </div>
-    <div id="rules-editor" style="display:none">
-      <textarea id="rule-text" class="rule-ta" rows="3" maxlength="2000"
-        placeholder="Tulis aturan dengan bahasa biasa, mis. &quot;Setiap personel maksimal 2 kali dinas malam dalam seminggu&quot;"></textarea>
-      <button class="btn btn-sm" id="rule-tr-btn" style="width:100%;margin-top:6px"
-              onclick="translateRule()">Terjemahkan dengan Claude</button>
-      <div id="rule-preview"></div>
-    </div>
-    <div id="rules-list"></div>
-    <div class="info-box" style="font-size:9.5px">
-      Aturan ditulis admin dengan <strong>bahasa bebas</strong>, diterjemahkan
-      <strong>sekali</strong> oleh Claude menjadi aturan terstruktur, lalu dicek
-      oleh sistem pada setiap proses optimasi (KMA dan algoritma lain).
-      Aturan aktif berlaku untuk semua pengguna.
-    </div>
-  </div>
+  </details>
 
   <!-- Pemilihan Algoritma -->
   <div class="sec admin-config">
-    <div class="sec-title">Algoritma Optimisasi</div>
+    <div class="sec-title"><span class="step-n">4</span> Algoritma</div>
     <div class="fg">
       <label>Algoritma</label>
       <select id="algorithm" onchange="onAlgoChange()">
@@ -749,7 +886,7 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
 
   <!-- Parameter khusus NSGA-II -->
   <div class="sec algo-panel admin-config" id="panel-nsga2" style="display:none">
-    <div class="sec-title">Parameter NSGA-II</div>
+    <div class="sec-title"><i data-icon="sliders-horizontal" data-size="16"></i> Parameter NSGA-II / GA</div>
     <div class="row2">
       <div class="fg"><label>Ukuran Populasi</label>
         <input type="number" id="nsga-pop" value="12" min="4" max="60"></div>
@@ -766,7 +903,7 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
 
   <!-- Parameter khusus KMA -->
   <div class="sec algo-panel admin-config" id="panel-kma" style="display:none">
-    <div class="sec-title">Parameter KMA</div>
+    <div class="sec-title"><i data-icon="sliders-horizontal" data-size="16"></i> Parameter KMA</div>
     <div class="row2">
       <div class="fg"><label>Ukuran Populasi</label>
         <input type="number" id="kma-pop" value="12" min="5" max="60"></div>
@@ -784,7 +921,7 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
 
   <!-- Parameter khusus VNS -->
   <div class="sec algo-panel admin-config" id="panel-vns" style="display:none">
-    <div class="sec-title">Parameter VNS</div>
+    <div class="sec-title"><i data-icon="sliders-horizontal" data-size="16"></i> Parameter VNS</div>
     <div class="row2">
       <div class="fg"><label>k maks (struktur)</label>
         <input type="number" id="vns-kmax" value="4" min="1" max="8"></div>
@@ -797,7 +934,7 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
 
   <!-- Parameter HSA -->
   <div class="sec admin-config" id="panel-hsa">
-    <div class="sec-title">Parameter HSA</div>
+    <div class="sec-title"><i data-icon="sliders-horizontal" data-size="16"></i> Parameter HSA</div>
     <div class="row2">
       <div class="fg"><label>HMS (Memory)</label>
         <input type="number" id="hms" value="12" min="4" max="50"></div>
@@ -806,7 +943,7 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
     </div>
 
     <div class="fg">
-      <label>HMCR init — <span style="color:var(--tx2)">Memory Rate</span></label>
+      <label>HMCR init · <span style="color:var(--tx2)">Memory Rate</span></label>
       <div class="sl-row">
         <input type="range" id="hmcr" min=".5" max=".99" step=".01" value=".90"
                oninput="document.getElementById('hmcr-v').textContent=this.value">
@@ -814,7 +951,7 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
       </div>
     </div>
     <div class="fg">
-      <label>PAR init — <span style="color:var(--tx2)">Pitch Adjustment</span></label>
+      <label>PAR init · <span style="color:var(--tx2)">Pitch Adjustment</span></label>
       <div class="sl-row">
         <input type="range" id="par" min=".05" max=".5" step=".01" value=".35"
                oninput="document.getElementById('par-v').textContent=this.value">
@@ -822,7 +959,7 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
       </div>
     </div>
     <div class="fg">
-      <label>Bias shift kurang — <span style="color:var(--tx2)">Random select</span></label>
+      <label>Bias shift kurang · <span style="color:var(--tx2)">Random select</span></label>
       <div class="sl-row">
         <input type="range" id="bias" min=".1" max=".9" step=".05" value=".55"
                oninput="document.getElementById('bias-v').textContent=(this.value*100).toFixed(0)+'%'">
@@ -830,7 +967,7 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
       </div>
     </div>
     <div class="fg">
-      <label>Re-inject setiap — <span style="color:var(--tx2)">iterasi</span></label>
+      <label>Re-inject setiap · <span style="color:var(--tx2)">iterasi</span></label>
       <div class="sl-row">
         <input type="range" id="reinject" min="10" max="100" step="10" value="40"
                oninput="document.getElementById('ri-v').textContent=this.value">
@@ -849,7 +986,7 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
 
   <!-- Dataset demo -->
   <div class="sec">
-    <div class="sec-title">Dataset Demo</div>
+    <div class="sec-title"><i data-icon="file-text" data-size="16"></i> Data demo</div>
     <div class="fg">
       <label>Jumlah personel</label>
       <select id="demo-size" onchange="loadDemo()">
@@ -870,7 +1007,7 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
   <!-- Run -->
   <div class="sec">
     <button class="btn btn-run" id="run-btn" onclick="startOpt()">
-      ▶ Mulai Optimisasi
+      <i data-icon="play" data-size="18"></i> Susun roster
     </button>
   </div>
 
@@ -881,7 +1018,7 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
 
   <div class="status-bar">
     <div class="sdot" id="sdot"></div>
-    <span class="stxt" id="stxt">Siap. Tambahkan personel lalu klik Mulai Optimisasi.</span>
+    <span class="stxt" id="stxt">Siap. Tambahkan personel lalu klik Susun roster.</span>
     <span class="fpill" id="fpill" style="display:none"></span>
   </div>
   <div class="prog-wrap"><div class="prog-fill" id="prog"></div></div>
@@ -899,9 +1036,9 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
   <!-- ROSTER TAB -->
   <div class="tp active" id="tab-roster">
     <div class="empty" id="empty">
-      <div class="e-title">Roster Belum Dibuat</div>
+      <div class="e-title">Roster belum dibuat</div>
       <div class="e-sub">Tambahkan personel, pilih kategori, atur parameter algoritma,
-        lalu klik <strong>Mulai Optimisasi</strong>.</div>
+        lalu klik <strong>Susun roster</strong>.</div>
       <div id="logwrap" style="display:none;width:100%;max-width:560px">
         <div class="logbox" id="logbox"></div>
       </div>
@@ -910,7 +1047,7 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
       <div class="rh">
         <div><div class="rtitle" id="r-title">Jadwal Roster</div>
           <div class="rsub" id="r-sub"></div></div>
-        <button class="btn btn-sm" onclick="exportCSV()">⬇ Export CSV</button>
+        <button class="btn btn-sm" onclick="exportCSV()"><i data-icon="download" data-size="15"></i> Unduh CSV</button>
       </div>
       <div class="legend" id="legend"></div>
       <div class="rscroll">
@@ -967,7 +1104,7 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
       </button>
       <div style="margin-top:16px;font-size:12px;color:var(--tx3)">
         Ingin menguji dampak menaikkan soft constraint menjadi hard?
-        <a href="/eksperimen" style="color:var(--acc)">Buka halaman Eksperimen &rarr;</a>
+        <a href="/eksperimen" style="color:var(--acc)">Buka halaman Eksperimen</a>
       </div>
     </div>
     <div id="cmp-body" style="display:none">
@@ -976,7 +1113,7 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
         <div class="sec-title" style="margin:0">Ringkasan Perbandingan</div>
         <button class="btn btn-cmp" onclick="startCompare()"
                 style="width:auto;padding:7px 16px;font-size:12px">
-          ↺ Jalankan Ulang
+          <i data-icon="refresh-cw" data-size="15"></i> Jalankan ulang
         </button>
       </div>
       <div id="cmp-cards" class="cmp-grid"></div>
@@ -1011,28 +1148,10 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
 </div><!-- .main -->
 </div><!-- .shell -->
 
-<div class="auth-modal" id="auth-modal" role="dialog" aria-modal="true"
-     aria-labelledby="auth-title">
-  <form class="auth-card" onsubmit="submitAdminLogin(event)">
-    <h2 id="auth-title">Akses Admin</h2>
-    <p>Masukkan password admin untuk membuka Perbandingan, Eksperimen,
-      parameter, dan bobot penalti.</p>
-    <label for="admin-username">Username admin</label>
-    <input id="admin-username" type="text" autocomplete="username" required>
-    <label for="admin-password" style="margin-top:10px">Password admin</label>
-    <input id="admin-password" type="password" autocomplete="current-password"
-           required>
-    <div class="auth-error" id="auth-error"></div>
-    <div style="display:flex;gap:8px;margin-top:10px">
-      <button type="button" class="btn btn-sm" style="flex:1"
-              onclick="closeAdminLogin()">Batal</button>
-      <button type="submit" class="btn btn-run btn-sm" style="flex:1">Masuk</button>
-    </div>
-  </form>
-</div>
 
 <script>
 // ── STATE ─────────────────────────────────────────────
+const RUN_LABEL = Icons.svg('play', 18) + ' Susun roster';
 const S = {
   cat:'high', result:null, jobId:null, poll:null,
   admin:false,
@@ -1043,8 +1162,8 @@ const S = {
 };
 
 const CAT = {
-  high:  {s:'5 shift (S1–S5)', d:'6–8 jam (malam ≤10)', c:'5 hari', w:'40 jam', t:'2 jam', ns:5},
-  medium:{s:'2 shift (S1–S2)', d:'9 jam',               c:'6 hari', w:'60 jam', t:'3 jam', ns:2},
+  high:  {s:'5 shift (S1-S5)', d:'6-8 jam (malam ≤10)', c:'5 hari', w:'40 jam', t:'2 jam', ns:5},
+  medium:{s:'2 shift (S1-S2)', d:'9 jam',               c:'6 hari', w:'60 jam', t:'3 jam', ns:2},
   low:   {s:'1 shift (S1)',    d:'12 jam',              c:'6 hari', w:'60 jam', t:'4 jam', ns:1},
 };
 
@@ -1067,8 +1186,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadSchema();
   await loadAlgorithms();
   loadRules();
+  loadBuiltin();
   setCat('high');
   loadDemo();
+  // Navigasi atas: Penjadwalan / Perbandingan berpindah mode tanpa memuat ulang
+  document.getElementById('nav-roster')?.addEventListener('click', e => { e.preventDefault(); setMode('roster'); });
+  document.getElementById('nav-compare')?.addEventListener('click', e => { e.preventDefault(); setMode('compare'); });
+  if (location.hash === '#perbandingan' && S.admin) setMode('compare');
 });
 
 async function loadAdminStatus() {
@@ -1086,6 +1210,8 @@ async function loadAdminStatus() {
 }
 
 function openAdminLogin() {
+  location.href = '/login?next=' + encodeURIComponent('/app');
+  return;
   document.getElementById('auth-error').textContent = '';
   document.getElementById('admin-username').value = '';
   document.getElementById('admin-password').value = '';
@@ -1121,6 +1247,7 @@ async function submitAdminLogin(event) {
 }
 
 async function logoutAdmin() {
+  location.href = '/logout'; return;
   await fetch('/admin/logout', {method:'POST'});
   S.admin = false;
   applyAdminState();
@@ -1128,6 +1255,7 @@ async function logoutAdmin() {
 }
 
 function applyAdminState() {
+  document.body.classList.toggle('is-admin', S.admin);
   document.querySelectorAll('.admin-config').forEach(section => {
     section.classList.toggle('admin-unlocked', S.admin);
     section.querySelectorAll('input, select, button').forEach(el => {
@@ -1162,7 +1290,7 @@ function updateCatBox() {
     {label:'Durasi shift', field:'max_shift_' + S.cat, tone:''},
     {label:'Max hari berturut', field:'max_consecutive_' + suffix, tone:'w'},
     {label:'Max jam/minggu', field:'max_weekly_hours_' + suffix, tone:'w'},
-    {label:'Jam pemanduan max', field:'max_tip_' + S.cat, tone:''},
+    {label:'Jam tugas aktif max', field:'max_tip_' + S.cat, tone:''},
     {label:'Min personel/shift', field:'min_controllers_per_shift', tone:'g'},
     {label:'Jeda antar shift', field:'min_rest_between_shifts', tone:'g'},
   ];
@@ -1299,7 +1427,7 @@ function renderShiftEditor() {
         '<input type="number" step="0.5" min="0" max="24" value="' + s.end + '"' +
           ' data-si="' + i + '" data-k="end" oninput="onShiftInput(this)">' +
         '<div class="nightdot' + (isNightShift(s) ? ' on' : '') + '" title="' +
-          (isNightShift(s) ? 'Dinas malam' : 'Bukan dinas malam') + '"></div>' +
+          (isNightShift(s) ? 'Shift malam' : 'Bukan shift malam') + '"></div>' +
       '</div>'
     )).join('');
   applyAdminState();
@@ -1495,7 +1623,7 @@ function jobLost(what) {
     if (b) b.disabled = false;
   });
   const rb = document.getElementById('run-btn');
-  if (rb) rb.textContent = '\u25B6 Mulai Optimisasi';
+  if (rb) rb.innerHTML = RUN_LABEL;
   const cb = document.getElementById('cmp-btn');
   if (cb) cb.textContent = 'Bandingkan Algoritma';
 }
@@ -1508,7 +1636,7 @@ async function pollCompare() {
     const d = await r.json();
 
     if (d.status === 'running') {
-      const cur = d.current ? ' \u2014 ' + d.current : '';
+      const cur = d.current ? ': ' + d.current : '';
       setStatus('run','Membandingkan algoritma' + cur, d.progress);
       (d.log || []).forEach(l => {
         if (l.phase === 'done' && !S._logged?.[l.algorithm]) {
@@ -1552,7 +1680,7 @@ function renderCompare(res) {
   // --- kartu ringkasan ---
   document.getElementById('cmp-cards').innerHTML = items.map(e => `
     <div class="cmp-card ${e.rank===1?'win':''}">
-      <div class="cmp-rank">PERINGKAT ${e.rank}${e.rank===1?' \u2014 TERBAIK':''}</div>
+      <div class="cmp-rank">PERINGKAT ${e.rank}${e.rank===1?' · TERBAIK':''}</div>
       <div class="cmp-name" style="color:${CMP_COLORS[e.key]||'var(--tx)'}">${e.name}</div>
       <div class="cmp-row"><span>Fitness</span><b>${(e.fitness*100).toFixed(2)}%</b></div>
       <div class="cmp-row"><span>Hard violation</span>
@@ -1613,7 +1741,7 @@ function renderCompare(res) {
   const pct = best.soft ? Math.round(und / best.soft * 100) : 0;
   document.getElementById('cmp-note').innerHTML =
     `<strong>Catatan.</strong> Peringkat memakai kriteria lexicographic: hard violation
-     lebih dulu, lalu soft violation, baru fitness \u2014 sehingga solusi yang legal
+     lebih dulu, lalu soft violation, baru fitness, sehingga solusi yang legal
      selalu menang atas solusi yang sekadar nyaman.
      ${und ? `Pada ${best.name}, <b>${pct}%</b> pelanggaran soft berasal dari
      <code>understaffed</code>, yaitu shift yang terisi di atas batas minimum legal
@@ -1698,7 +1826,7 @@ function resetConstraints() {
   renderShiftEditor();
   updateChangedCount();
   updateCatBox();
-  notify('Constraint dikembalikan ke nilai dokumen Fatigue Management', 'inf');
+  notify('Constraint dikembalikan ke nilai bawaan', 'inf');
 }
 
 function toggleAllGroups() {
@@ -1710,7 +1838,7 @@ function toggleAllGroups() {
 // ── PERSONNEL ─────────────────────────────────────────
 function addP(d={}) {
   pCtr++;
-  const id   = d.id   || `ATC${String(pCtr).padStart(2,'0')}`;
+  const id   = d.id   || `P${String(pCtr).padStart(2,'0')}`;
   const name = d.name || '';
   const ini  = id.slice(-2);
   const sec  = d.sector || (d.ratings||['TWR'])[0] || 'TWR';
@@ -1729,23 +1857,23 @@ function addP(d={}) {
           oninput="this.closest('.pcard').querySelector('.pnm').textContent=this.value||'Personel Baru';applyPFilter()">
       </div>
       <div class="pf"><label>ID</label><input class="pi" type="text" value="${id}"></div>
-      <div class="pf"><label>Sektor</label>
+      <div class="pf pf-internal"><label>Sektor</label>
         <select class="psec" onchange="updateCatBox()">
           <option value="TWR"${sec==='TWR'?' selected':''}>TWR</option>
           <option value="APP"${sec==='APP'?' selected':''}>APP</option>
           <option value="ACC"${sec==='ACC'?' selected':''}>ACC</option>
         </select>
       </div>
-      <div class="pf" style="grid-column:1/-1"><label>Rating</label>
+      <div class="pf pf-internal" style="grid-column:1/-1"><label>Rating</label>
         <input class="pr" type="text" value="${(d.ratings||[sec]).join(',')}" placeholder="TWR,APP">
       </div>
-      <div class="pf"><label>Cuti (tgl) &mdash; min ${minLeave()} hari
+      <div class="pf"><label>Cuti (tgl) · min ${minLeave()} hari
         <button class="clr-btn" title="Hapus semua cuti personel ini"
                 onclick="clearField(this,'.pl')">&times;</button></label>
         <input class="pl" type="text" value="${(d.leave_days||[]).join(',')}"
                placeholder="5,6,7" oninput="syncClearBtns(this)">
       </div>
-      <div class="pf"><label>Izin (tgl) &mdash; min ${minPermit()} hari
+      <div class="pf"><label>Izin (tgl) · min ${minPermit()} hari
         <button class="clr-btn" title="Hapus semua izin personel ini"
                 onclick="clearField(this,'.ppm')">&times;</button></label>
         <input class="ppm" type="text" value="${(d.permit_days||[]).join(',')}"
@@ -1964,7 +2092,7 @@ async function loadDemo() {
                  'Oktavia Rini','Purnomo Aji','Qori Arifin','Rini Sulistyo',
                  'Surya Atmaja','Tini Wahyuni','Usman Effendi','Vina Marlina'];
     for (let i=0; i<Math.min(ns,nm.length); i++) {
-      addP({id:`ATC${String(i+1).padStart(2,'0')}`, name:nm[i],
+      addP({id:`P${String(i+1).padStart(2,'0')}`, name:nm[i],
             ratings:['TWR'], leave_days:[i+1], training_days:[]});
     }
   }
@@ -1993,7 +2121,7 @@ async function startOpt() {
     return;
   }
   const btn = document.getElementById('run-btn');
-  btn.disabled=true; btn.textContent='Mengoptimasi...';
+  btn.disabled=true; btn.innerHTML=Icons.svg('loader-circle',18).replace('class="','class="spin ')+' Menyusun roster...';
   document.getElementById('empty').style.display='flex';
   document.getElementById('logwrap').style.display='block';
   document.getElementById('logbox').innerHTML='';
@@ -2025,7 +2153,7 @@ async function startOpt() {
     pollJob();
   } catch(e) {
     setStatus('err',`Error: ${e.message}`,0);
-    btn.disabled=false; btn.textContent='▶ Mulai Optimisasi';
+    btn.disabled=false; btn.innerHTML=RUN_LABEL;
     notify(e.message,'err');
   }
 }
@@ -2048,14 +2176,14 @@ function pollJob() {
       clearInterval(S.poll); S.result=d.result;
       renderAll(d.result);
       document.getElementById('run-btn').disabled=false;
-      document.getElementById('run-btn').textContent='▶ Mulai Optimisasi';
+      document.getElementById('run-btn').innerHTML=RUN_LABEL;
       notify('Optimisasi selesai.','ok');
     } else if (d.status==='error') {
       clearInterval(S.poll);
       setStatus('err',`Error: ${d.error}`,0);
       addLog(`ERROR: ${d.error}`,'warn');
       document.getElementById('run-btn').disabled=false;
-      document.getElementById('run-btn').textContent='▶ Mulai Optimisasi';
+      document.getElementById('run-btn').innerHTML=RUN_LABEL;
       notify(d.error,'err');
     }
   }, 1500);
@@ -2087,7 +2215,7 @@ function renderRoster(res) {
   const days = stats.days;
   const [yr,mo] = (document.getElementById('month').value||'2026-04').split('-');
   document.getElementById('r-title').textContent=
-    `Jadwal Dinas ATC — ${stats.category.toUpperCase()} Kategori`;
+    `Jadwal Kerja · Kategori ${stats.category.toUpperCase()}`;
   document.getElementById('r-sub').textContent=
     `${days} hari | ${stats.personnel_count} personel | ${S.lastAlgoName || 'KMA'} Fitness ${stats.fitness_pct}%`;
 
@@ -2096,7 +2224,7 @@ function renderRoster(res) {
   const LBLS=CODE_LBL;
   shifts.forEach(s=>{
     leg.innerHTML+=`<div class="li"><div class="ld" style="background:${SCOL[s.id]||'#888'}"></div>
-      ${s.id} — ${s.name} (${fh(s.start)}–${fh(s.end)})</div>`;
+      ${s.id} · ${s.name} (${fh(s.start)}-${fh(s.end)})</div>`;
   });
   ['OFF','LEAVE','PERMIT','TRAINING','SICK'].forEach(k=>{
     leg.innerHTML+=`<div class="li"><div class="ld" style="background:${SCOL[k]};opacity:.6"></div>${LBLS[k]}</div>`;
@@ -2124,7 +2252,7 @@ function renderRoster(res) {
     const vals=shifts.map(s=>ds[d][s.id]||0).filter(v=>v>0);
     const minV=vals.length?Math.min(...vals):999;
     const cls=minV===999?'':minV>=6?'sok':minV>=3?'swarn':'sbad';
-    h+=`<th class="${wk?'wknd':''}"><div class="staff-cell ${cls}">${minV===999?'—':minV}</div></th>`;
+    h+=`<th class="${wk?'wknd':''}"><div class="staff-cell ${cls}">${minV===999?'-':minV}</div></th>`;
   }
   h+=`</tr>`;
   document.getElementById('rthead').innerHTML=h;
@@ -2142,7 +2270,7 @@ function renderRoster(res) {
       const wk=dt.getDay()===0||dt.getDay()===6;
       const td=document.createElement('td');
       td.className=wk?'wknd':'';
-      const ABBR={OFF:'\u2014',LEAVE:'CUT',PERMIT:'IZN',TRAINING:'DKL',SICK:'SKT'};
+      const ABBR={OFF:'-',LEAVE:'CUT',PERMIT:'IZN',TRAINING:'DKL',SICK:'SKT'};
       const lbl=ABBR[sid]||sid;
       td.innerHTML=`<div class="cell cell-${sid}" title="${sid}">${lbl}</div>`;
       tr.appendChild(td);
@@ -2175,7 +2303,7 @@ function renderStats(res) {
     const pct=total?(cnt/total*100).toFixed(1):0;
     h+=`<div style="margin-bottom:8px">
       <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px">
-        <span style="color:var(--tx2)">${s.id} — ${s.name}</span>
+        <span style="color:var(--tx2)">${s.id} · ${s.name}</span>
         <span style="font-family:var(--mono);color:${SCOL[s.id]}">${cnt} slot (${pct}%)</span>
       </div>
       <div class="htrack"><div class="hfill" style="width:${pct}%;background:${SCOL[s.id]}"></div></div>
@@ -2323,16 +2451,16 @@ const VDESC={
   rest_between:    {label:'Jeda istirahat antar shift kurang dari minimum',  hard:true},
   weekly_hours:    {label:'Jam kerja mingguan melampaui batas',              hard:true},
   shift_duration:  {label:'Durasi shift melebihi batas kategori',            hard:true},
-  night_consec:    {label:'Dinas malam berturut-turut melebihi batas',       hard:true},
-  night_rest:      {label:'Istirahat pasca dinas malam kurang',              hard:true},
-  night_morning:   {label:'Dinas malam mulai di hari berakhirnya dinas pagi',hard:true},
+  night_consec:    {label:'Shift malam berturut-turut melebihi batas',       hard:true},
+  night_rest:      {label:'Istirahat setelah shift malam kurang',              hard:true},
+  night_morning:   {label:'Shift malam mulai di hari berakhirnya shift pagi',hard:true},
   min_staffing:    {label:'Personel per shift di bawah minimum',             hard:true},
   leave_block:     {label:'Blok cuti/izin lebih pendek dari minimum',        hard:true},
-  tip_feasible:    {label:'Rotasi jam pemanduan (TiP) tidak layak',          hard:true},
+  tip_feasible:    {label:'Rotasi jam tugas aktif tidak layak',          hard:true},
   understaffed:    {label:'Personel per shift di bawah target operasional',  hard:false},
   shift_imbalance: {label:'Distribusi jenis shift tidak merata',             hard:false},
   workload_spread: {label:'Selisih jam kerja antar personel terlalu lebar',  hard:false},
-  night_spread:    {label:'Pembagian dinas malam tidak merata',              hard:false},
+  night_spread:    {label:'Pembagian shift malam tidak merata',              hard:false},
   weekend_off:     {label:'Libur akhir pekan kurang dari minimum',           hard:false},
   isolated_off:    {label:'Terlalu banyak libur terisolasi 1 hari',          hard:false},
   leave_cluster:   {label:'Terlalu banyak personel cuti/izin di hari sama',  hard:false},
@@ -2342,8 +2470,8 @@ const VDESC={
  * Menjelaskan angka `understaffed` yang besar.
  *
  * Target personel/shift adalah SOFT constraint. Bila jumlah personel memang
- * tidak cukup untuk memenuhinya — karena siklus kerja-libur membatasi berapa
- * orang bisa bertugas tiap hari — angka itu tidak akan pernah nol berapa pun
+ * tidak cukup untuk memenuhinya - karena siklus kerja-libur membatasi berapa
+ * orang bisa bertugas tiap hari - angka itu tidak akan pernah nol berapa pun
  * lama HSA berjalan. Kotak ini menghitung batas tersebut agar hasil tidak
  * disalahartikan sebagai kegagalan algoritma.
  */
@@ -2375,12 +2503,12 @@ function kapasitasHint(res) {
     <strong>${butuhTgt.toFixed(0)} orang bertugas setiap hari</strong>
     (${nShift} shift${nSec > 1 ? ` × ${nSec} sektor` : ''}).
     Dengan siklus ${maxC} hari kerja / ${liburH} hari libur, ${nOrang} personel
-    hanya menyediakan <strong>±${tersedia.toFixed(0)} orang per hari</strong> —
+    hanya menyediakan <strong>±${tersedia.toFixed(0)} orang per hari</strong>,
     belum dikurangi cuti dan diklat.<br><br>
     Jadi target itu <strong>tidak mungkin tercapai</strong> dengan jumlah
     personel sekarang, dan sisa <code>understaffed</code> bukan kegagalan
     penjadwalan. Minimum wajib ${minC}/shift (${butuhMin.toFixed(0)} orang/hari)
-    tetap terpenuhi — lihat Hard Constraint = 0.<br><br>
+    tetap terpenuhi (lihat Hard Constraint = 0).<br><br>
     Pilihan: tambah <strong>±${kurang} personel</strong>, atau turunkan
     <em>Target personel per shift</em> di panel <em>Kebutuhan Personel</em>.
     <br><br>
@@ -2389,8 +2517,8 @@ function kapasitasHint(res) {
     <code>night_spread</code> juga terbatas oleh sebab yang sama: dengan
     siklus ${maxC} hari kerja / ${liburH} hari libur, pola libur berulang tiap
     ${maxC + liburH} hari sehingga sebagian personel jarang kebagian akhir
-    pekan. Angka-angka ini <strong>tidak menandakan pelanggaran aturan</strong>
-    — seluruh batas Fatigue Management tetap terpenuhi (Hard Constraint = 0).
+    pekan. Angka-angka ini <strong>tidak menandakan pelanggaran aturan</strong>.
+    Seluruh batas aturan kerja tetap terpenuhi (Hard Constraint = 0).
   </div>`;
 }
 
@@ -2412,7 +2540,8 @@ function renderViolations(res) {
       <div class="sc-sub">Diminimalkan, bukan pelanggaran aturan</div></div>
   </div>` + kapasitasHint(res);
 
-  const rows=(keys,isHard)=>keys.filter(k=>sum[k]).map(k=>{
+  const onlyCustom = S.builtin && S.builtin.hidden && !S.admin;
+  const rows=(keys,isHard)=>keys.filter(k=>sum[k] && (!onlyCustom || k.startsWith('custom:'))).map(k=>{
     const custom=(res.custom_rules||{})[k];
     const info=VDESC[k]||(custom?{label:custom.label}:{label:k});
     return `<div class="vi ${isHard?'vi-hard':'vi-soft'}">
@@ -2425,7 +2554,7 @@ function renderViolations(res) {
   if (hard===0 && soft===0) {
     wrap.innerHTML=head+`<div class="empty" style="height:30vh">
       <div class="e-title">Tidak Ada Pelanggaran</div>
-      <div class="e-sub">Semua constraint fatigue management terpenuhi!</div>
+      <div class="e-sub">Semua aturan terpenuhi.</div>
     </div>`; return;
   }
   wrap.innerHTML=head
@@ -2484,8 +2613,9 @@ function setMode(m) {
     return;
   }
   MODE = m;
-  document.getElementById('nav-roster').classList.toggle('active', m === 'roster');
-  document.getElementById('nav-compare').classList.toggle('active', m === 'compare');
+  document.getElementById('nav-roster')?.classList.toggle('active', m === 'roster');
+  document.getElementById('nav-compare')?.classList.toggle('active', m === 'compare');
+  history.replaceState(null, '', m === 'compare' ? '#perbandingan' : location.pathname);
 
   const cmp = document.getElementById('tab-compare');
   const tabs = document.getElementById('tabs');
@@ -2528,7 +2658,7 @@ function addLog(msg,type='info') {
 
 /* ══════════════════════════════════════════════════════
    ATURAN TAMBAHAN (TEKS BEBAS)
-   Admin menulis aturan dengan bahasa biasa -> Claude menerjemahkan
+   Admin menulis aturan dengan bahasa biasa, sistem memprosesnya
    menjadi aturan terstruktur -> admin konfirmasi -> disimpan di server.
    ══════════════════════════════════════════════════════ */
 S.rules = []; S.rulePreview = null; S.translatorReady = false;
@@ -2559,7 +2689,7 @@ function renderRules() {
 
   const list = document.getElementById('rules-list');
   if (!S.rules.length) {
-    list.innerHTML = `<div class="rule-msg">Belum ada aturan tambahan.${S.admin ? '' : ' Login admin untuk menambah.'}</div>`;
+    list.innerHTML = `<div class="rule-msg">Belum ada aturan tambahan.${S.admin ? '' : ' Hanya admin yang dapat menambah aturan.'}</div>`;
   } else {
     list.innerHTML = S.rules.map(r => `
       <div class="rule-card ${r.active ? '' : 'off'}">
@@ -2594,7 +2724,7 @@ async function translateRule() {
   const text = document.getElementById('rule-text').value.trim();
   if (!text) { notify('Tulis aturannya dulu.', 'err'); return; }
   const btn = document.getElementById('rule-tr-btn');
-  btn.disabled = true; btn.textContent = 'Menerjemahkan...';
+  btn.disabled = true; btn.innerHTML = Icons.svg('loader-circle',15).replace('class="','class="spin ') + ' Memproses...';
   try {
     const r = await fetch('/api/rules/translate', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -2605,10 +2735,10 @@ async function translateRule() {
       })
     });
     const d = await r.json();
-    if (!r.ok) { notify(d.error || 'Gagal menerjemahkan aturan.', 'err'); S.rulePreview = null; }
+    if (!r.ok) { notify(d.error || 'Gagal memproses aturan.', 'err'); S.rulePreview = null; }
     else { S.rulePreview = Object.assign({text}, d); }
   } catch(e) { notify('Gagal menghubungi server.', 'err'); }
-  btn.disabled = false; btn.textContent = 'Terjemahkan dengan Claude';
+  btn.disabled = false; btn.innerHTML = Icons.svg('wand-sparkles',15) + ' Proses aturan';
   renderRules();
 }
 
@@ -2642,6 +2772,60 @@ async function deleteRule(id) {
   loadRules();
 }
 
+/* ══════════════════════════════════════════════════════
+   ATURAN BAWAAN
+   Admin dapat menonaktifkan aturan bawaan satu per satu dan
+   menyembunyikannya dari pengguna. Disimpan di server.
+   ══════════════════════════════════════════════════════ */
+S.builtin = {hidden: false, rules: []};
+
+async function loadBuiltin() {
+  try {
+    const r = await fetch('/api/builtin-rules');
+    if (r.ok) S.builtin = await r.json();
+  } catch(e) {}
+  renderBuiltin();
+}
+
+function renderBuiltin() {
+  const b = S.builtin;
+  document.body.classList.toggle('builtin-hidden', !!b.hidden);
+  const list = document.getElementById('builtin-list');
+  if (!list) return;
+  const on = b.rules.filter(r => r.active).length;
+  document.getElementById('builtin-count').textContent = b.rules.length ? `${on}/${b.rules.length} aktif` : '';
+  document.getElementById('bi-hidden').checked = !!b.hidden;
+  list.innerHTML = b.rules.map(r => `
+    <label class="bi-row ${r.active ? '' : 'off'}">
+      <span class="rule-tag ${r.kind}">${r.kind === 'hard' ? 'WAJIB' : 'PREFERENSI'}</span>
+      <span class="bi-lbl">${esc(r.label)}</span>
+      <span class="ui-switch"><input type="checkbox" ${r.active ? 'checked' : ''}
+        onchange="toggleBuiltin('${r.key}', this.checked)"><span></span></span>
+    </label>`).join('');
+}
+
+async function saveBuiltin(patch) {
+  try {
+    const r = await fetch('/api/builtin-rules', {
+      method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(patch)});
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Gagal menyimpan.');
+    S.builtin = d;
+    notify('Pengaturan aturan bawaan disimpan.', 'ok');
+  } catch(e) { notify(e.message, 'err'); }
+  renderBuiltin();
+}
+
+function toggleBuiltin(key, active) {
+  const off = S.builtin.rules.filter(r => !r.active).map(r => r.key).filter(k => k !== key);
+  if (!active) off.push(key);
+  saveBuiltin({disabled: off});
+}
+
+function setAllBuiltin(active) {
+  saveBuiltin({disabled: active ? [] : S.builtin.rules.map(r => r.key)});
+}
+
 function notify(msg,type='inf') {
   const el=document.createElement('div');
   el.className=`notif n-${type}`; el.textContent=msg;
@@ -2661,7 +2845,7 @@ function exportCSV() {
   const csv=rows.map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
-  a.download=`roster_atc_${S.lastAlgoKey || 'kma'}_${stats.category}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.download=`roster_${S.lastAlgoKey || 'kma'}_${stats.category}_${new Date().toISOString().slice(0,10)}.csv`;
   a.click();
 }
 </script>

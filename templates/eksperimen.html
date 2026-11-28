@@ -1,3 +1,4 @@
+{% include 'partials/head.html' %}
 <title>Eksperimen Constraint</title>
 <style>
 :root{
@@ -40,7 +41,7 @@ input:focus,select:focus{outline:none;border-color:var(--ac)}
 
 .btn{width:100%;padding:11px;border:none;border-radius:8px;font-size:14px;
   font-weight:600;cursor:pointer;font-family:inherit;
-  background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff}
+  background:#0b7a93;color:#fff}
 .btn:hover:not(:disabled){filter:brightness(1.12)}
 .btn:disabled{opacity:.55;cursor:not-allowed}
 
@@ -87,15 +88,20 @@ th{font-family:var(--mono);font-size:9px;letter-spacing:.1em;
 .log{max-height:150px;overflow:auto;font-family:var(--mono);font-size:11px;
   background:var(--bg3);border-radius:7px;padding:10px;margin-top:10px}
 .log div{padding:1px 0;color:var(--tx2)}
+/* Tema terang mengikuti halaman lain */
+:root,:root[data-theme="dark"]{--bg:#f7f8fa;--bg2:#fff;--bg3:#f2f4f6;--bd:#e6e8ec;
+  --tx:#111827;--tx2:#4b5563;--tx3:#9aa3af;--ac:#0b7a93;--mono:var(--font)}
+body{font-family:var(--font)}
 </style>
 
+{% set active = 'eksperimen' %}
+{% include 'partials/topbar.html' %}
 <div class="wrap">
-  <a href="/" class="back">&larr; Kembali ke halaman utama</a>
 
   <h1>Eksperimen Reklasifikasi Constraint</h1>
   <div class="sub">
     Menguji apa yang terjadi bila soft constraint dinaikkan menjadi hard
-    constraint. Halaman ini terpisah dari sistem utama &mdash; tidak ada
+    constraint. Halaman ini terpisah dari sistem utama, tidak ada
     konfigurasi halaman utama yang terpengaruh.
   </div>
 
@@ -194,7 +200,7 @@ async function loadScenarios() {
         <div>
           <span class="pill">${s.n_hard} hard</span>
           <span class="pill">${s.n_soft} soft</span>
-          ${s.promoted_label.map(l=>`<span class="pill">&uarr; ${l}</span>`).join('')}
+          ${s.promoted_label.map(l=>`<span class="pill">Wajib: ${l}</span>`).join('')}
         </div>
       </div>
     </label>`).join('');
@@ -329,7 +335,7 @@ async function poll(jid, algoKey) {
     const d = await r.json();
 
     if (d.status === 'running') {
-      setStat(`Menjalankan${d.current ? ' — ' + d.current : ''}`, d.progress);
+      setStat(`Menjalankan${d.current ? ': ' + d.current : ''}`, d.progress);
       (d.log||[]).forEach(l => {
         const k = l.phase + l.scenario;
         if (l.phase === 'done' && !seen[k]) {
@@ -419,7 +425,7 @@ function render(res) {
     v += `<tr><td>${k}</td>` + runs.map(e=>{
       const isHard = k in (e.hard_detail||{});
       const n = isHard ? e.hard_detail[k] : (e.soft_detail||{})[k];
-      if (n === undefined) return '<td>&mdash;</td>';
+      if (n === undefined) return '<td>-</td>';
       const tag = isHard
         ? '<span style="color:var(--er);font-size:9px;font-family:var(--mono)">H</span>'
         : '<span style="color:var(--wr);font-size:9px;font-family:var(--mono)">s</span>';
@@ -440,7 +446,7 @@ function interpret(runs, res) {
   P.push('<b>Algoritma:</b> ' + res.algorithm_label + ' &middot; '
     + res.personnel_count + ' personel &middot; ' + res.days + ' hari. '
     + 'Seluruh skenario memakai dataset, algoritma, dan jumlah iterasi yang '
-    + 'sama &mdash; yang berbeda hanya klasifikasi constraint.');
+    + 'sama, yang berbeda hanya klasifikasi constraint.');
 
   const n = by['normal'];
   if (n) {
@@ -458,7 +464,7 @@ function interpret(runs, res) {
       P.push('<br><br><b>Semua Wajib.</b> Mengejutkan: masih ditemukan solusi '
         + 'feasible meski seluruh soft constraint dijadikan wajib.');
     } else {
-      P.push('<br><br><b>Semua Wajib.</b> Hard=' + a.hard + ' &mdash; '
+      P.push('<br><br><b>Semua Wajib.</b> Hard=' + a.hard + '. '
         + '<b>tidak ada solusi feasible</b>. Ini menegaskan bahwa soft '
         + 'constraint tidak dapat semuanya dipenuhi sekaligus: sebagian '
         + 'memang saling bertentangan, sehingga pemisahan hard/soft bukan '

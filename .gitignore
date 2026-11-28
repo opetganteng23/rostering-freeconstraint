@@ -23,6 +23,14 @@ PANDUAN_RUNNING_BENCHMARK.pdf
 rules.json
 rules.json.tmp
 
+# Akun pengguna (berisi hash password)
+users.json
+users.json.tmp
+
+# Pengaturan aturan bawaan dari admin (data operasional)
+builtin_rules.json
+builtin_rules.json.tmp
+
 # Virtualenv dan varian file rahasia
 .venv/
 venv/

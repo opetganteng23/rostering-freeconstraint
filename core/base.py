@@ -46,7 +46,8 @@ class BaseOptimizer:
                  seed:           int = None,
                  fitness_mode:   str = 'paper',
                  calibration:    Dict[str, float] = None,
-                 custom_rules:   List[Dict] = None):
+                 custom_rules:   List[Dict] = None,
+                 disabled_keys:  List[str] = None):
 
         self.C    = constraints or ATCConstraints()
         # Mode fitness dan skala kalibrasi diteruskan ke evaluator. Karena
@@ -55,7 +56,8 @@ class BaseOptimizer:
         self.eval = ConstraintEvaluator(self.C, weights, first_weekday,
                                         fitness_mode=fitness_mode,
                                         calibration=calibration,
-                                        custom_rules=custom_rules)
+                                        custom_rules=custom_rules,
+                                        disabled_keys=disabled_keys)
         self.shifts_override = shifts
 
         self.NI             = ni

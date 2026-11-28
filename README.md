@@ -79,7 +79,7 @@ juga dibuat identik. Yang dibandingkan tetap murni strategi pencarian.
 pip install -r requirements.txt
 
 # 1. Web UI (pilih algoritma dari dropdown)
-python app.py                     # http://localhost:5000
+python app.py                     # http://localhost:5000 (landing), masuk di /login
 
 # 2. Benchmark komparatif lima algoritma -> menghasilkan Tabel 3.2, 3.3, 3.4
 python bench.py --runs 30 --ni 400
@@ -516,10 +516,10 @@ tiap jenis constraint punya bobot sendiri (hard 30–90, soft 1–3).
 **KMA adalah algoritma utama** untuk membuat roster di web (`DEFAULT_ALGORITHM`
 di `app.py`). HSA, GA, NSGA-II, dan VNS tetap tersedia sebagai pembanding.
 
-**Aturan tambahan** ditulis admin dengan bahasa bebas di panel *Aturan Tambahan*:
+**Aturan tambahan** ditulis admin dengan bahasa bebas di panel *Aturan tambahan free text*:
 
 1. Admin menulis aturan, mis. *"Setiap personel maksimal 2 kali dinas malam dalam seminggu"*.
-2. Tombol **Terjemahkan dengan Claude** memanggil Claude API (`core/rule_translator.py`)
+2. Tombol **Proses aturan** memanggil Claude API (`core/rule_translator.py`)
    **sekali** untuk memetakan teks ke pola aturan terstruktur (`core/custom_rules.py`).
    Teks yang tidak cocok dengan pola apa pun atau ambigu ditolak beserta alasannya.
 3. Admin memeriksa hasil terjemahan lalu **Simpan & Aktifkan**. Aturan disimpan di `rules.json`.
@@ -535,6 +535,50 @@ Konfigurasi `.env`: `ANTHROPIC_API_KEY` (wajib untuk menerjemahkan), `RULES_MODE
 
 `bench.py` dan halaman eksperimen **tidak** memakai aturan tambahan, sehingga hasil
 benchmark penelitian tetap sebanding dengan hasil sebelumnya.
+
+---
+
+## 0.7 Akun Pengguna, Login, dan Lupa Password
+
+Tampilan web memakai identitas **AILO Rostering** (logo dan favicon dari `static/img/`),
+tema polos *cloud white*, dan ditujukan untuk penjadwalan shift kerja umum.
+
+Web sekarang punya **landing page** (`/`), **login** (`/login`), dan **lupa password**
+(`/forgot-password`). Halaman penjadwalan pindah ke **`/app`** dan hanya bisa dibuka setelah login.
+Tidak ada pendaftaran mandiri: **akun dibuat oleh admin** di menu *Pengguna* (`/users`).
+
+- **Admin pertama** dibuat otomatis dari `ADMIN_USERNAME` dan `ADMIN_PASSWORD` di `.env`
+  saat aplikasi pertama kali jalan (hanya jika `users.json` belum berisi akun apa pun).
+  Setelah itu password diubah lewat aplikasi, bukan lewat `.env`.
+- **Peran**: *Admin* (kelola pengguna, aturan tambahan, konfigurasi, perbandingan) dan
+  *Pengguna* (menyusun roster).
+- Akun disimpan di `users.json` (password di-hash dengan Werkzeug). Lokasi bisa diubah
+  dengan `USERS_FILE`. File ini tidak di-commit.
+- Login dibatasi 5 kali gagal per 5 menit untuk setiap kombinasi akun dan alamat IP.
+
+**Lupa password** punya dua jalur:
+
+1. Jika SMTP diisi di `.env` dan pengguna punya email, link reset dikirim ke email.
+2. Jika tidak, permintaan masuk ke menu *Pengguna*. Admin menekan **Buat link reset**,
+   lalu mengirimkan link tersebut (mis. lewat WhatsApp).
+
+Link reset berlaku 24 jam dan hanya bisa dipakai sekali. Respons halaman lupa password
+selalu sama, sehingga tidak membocorkan username mana yang terdaftar.
+
+Pengaturan SMTP (opsional): `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`,
+`SMTP_FROM`, `SMTP_SSL`.
+
+**Aturan bawaan** (18 aturan di `WEIGHT_SCHEMA`) dapat diatur admin di panel *Aturan bawaan*:
+
+- Setiap aturan dapat **dinonaktifkan**. Aturan nonaktif dikeluarkan dari perhitungan
+  pelanggaran dan fitness oleh semua algoritma (`ConstraintEvaluator(disabled_keys=...)`).
+- **Sembunyikan dari pengguna**: pengguna biasa hanya melihat aturan tambahan free text,
+  tanpa ringkasan dan pelanggaran aturan bawaan.
+- Pengaturan disimpan di `builtin_rules.json` (lokasi bisa diubah dengan `BUILTIN_RULES_FILE`).
+- `bench.py` dan halaman eksperimen tetap memakai seluruh aturan bawaan.
+
+Font: aplikasi memakai font sistem, sehingga tampil dengan **SF Pro** di perangkat Apple
+dan **Inter** di perangkat lain (SF Pro tidak boleh di-host di web menurut lisensi Apple).
 
 ---
 

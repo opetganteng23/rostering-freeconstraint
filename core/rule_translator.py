@@ -74,7 +74,7 @@ OUTPUT_SCHEMA = {
 def _system_prompt() -> str:
     templates = '\n'.join('  - %s: %s' % (k, v) for k, v in TEMPLATES.items())
     weekdays = ', '.join('%d=%s' % (i, n) for i, n in enumerate(WEEKDAY_NAMES))
-    return f"""Kamu adalah penerjemah aturan penjadwalan (rostering) personel ATC AirNav Indonesia.
+    return f"""Kamu adalah penerjemah aturan penjadwalan (rostering) shift kerja personel sebuah organisasi.
 Admin menulis aturan dalam bahasa bebas (biasanya Bahasa Indonesia). Tugasmu memetakan aturan itu ke
 satu atau beberapa aturan terstruktur yang akan dicek oleh program Python. Kamu tidak membuat jadwal.
 
@@ -104,7 +104,7 @@ Aturan untuk kamu:
   - Satu kalimat boleh menghasilkan beberapa aturan terstruktur bila perlu.
   - status "ok" hanya bila seluruh maksud aturan dapat diwakili pola di atas tanpa mengubah artinya.
   - status "unsupported" bila aturan butuh informasi yang tidak ada di roster (mis. senioritas, rating lisensi,
-    jam pemanduan per posisi, preferensi pribadi yang tidak disebut) atau tidak cocok dengan pola mana pun.
+    jam tugas aktif per posisi, preferensi pribadi yang tidak disebut) atau tidak cocok dengan pola mana pun.
     Kosongkan rules dan jelaskan alasannya di message.
   - status "ambiguous" bila angka, shift, atau personelnya tidak jelas. Kosongkan rules dan tulis di message
     pertanyaan yang perlu dijawab admin.
@@ -123,7 +123,7 @@ def _user_prompt(text: str, context: Dict[str, Any]) -> str:
     people = context.get('personnel') or []
     people_s = ', '.join('%s (%s)' % (p.get('name'), p.get('id')) for p in people[:200]) or '(tidak ada data)'
     return (
-        'Kategori bandara: %s\n'
+        'Kategori operasional: %s\n'
         'Shift yang ada:\n%s\n'
         'Personel saat ini: %s\n\n'
         'Aturan dari admin:\n"""\n%s\n"""'
@@ -202,22 +202,22 @@ def translate_rule(text: str, context: Dict[str, Any] = None) -> Dict[str, Any]:
     except anthropic.RateLimitError:
         raise TranslatorError('Batas pemakaian API tercapai. Coba lagi sebentar lagi.')
     except anthropic.BadRequestError as e:
-        raise TranslatorError('Permintaan ke Claude ditolak: %s' % e.message)
+        raise TranslatorError('Permintaan ke layanan pemroses aturan ditolak: %s' % e.message)
     except anthropic.APIStatusError as e:
-        raise TranslatorError('Layanan Claude sedang bermasalah (HTTP %s). Coba lagi.' % e.status_code)
+        raise TranslatorError('Layanan pemroses aturan sedang bermasalah (HTTP %s). Coba lagi.' % e.status_code)
     except anthropic.APIConnectionError:
-        raise TranslatorError('Tidak dapat terhubung ke Claude API. Periksa koneksi internet server.')
+        raise TranslatorError('Tidak dapat terhubung ke layanan pemroses aturan. Periksa koneksi internet server.')
 
     if response.stop_reason == 'refusal':
-        raise TranslatorError('Claude menolak menerjemahkan teks ini.')
+        raise TranslatorError('Teks aturan ini tidak dapat diproses.')
     if response.stop_reason == 'max_tokens':
-        raise TranslatorError('Jawaban Claude terpotong. Coba pecah aturan menjadi beberapa kalimat.')
+        raise TranslatorError('Hasil pemrosesan terpotong. Coba pecah aturan menjadi beberapa kalimat.')
 
     raw_text = next((b.text for b in response.content if b.type == 'text'), '')
     try:
         data = json.loads(raw_text)
     except ValueError:
-        raise TranslatorError('Jawaban Claude tidak dapat dibaca.')
+        raise TranslatorError('Hasil pemrosesan aturan tidak dapat dibaca.')
 
     status = data.get('status', 'unsupported')
     message = str(data.get('message') or '')

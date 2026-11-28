@@ -1,0 +1,16 @@
+<aside class="auth-art">
+  {% include 'partials/brand.html' %}
+  <div>
+    <div class="auth-visual" aria-hidden="true">
+      <div class="av-card"><div class="av-grid" id="av-grid"></div></div>
+    </div>
+    <h2>Roster kerja yang adil dan patuh aturan, tersusun otomatis.</h2>
+    <p>Disusun oleh Komodo Mlipir Algorithm, dengan aturan tambahan free text yang bisa ditulis admin kapan saja.</p>
+  </div>
+  <div class="auth-art-foot">AILO Rostering · Sistem internal</div>
+</aside>
+<script>
+(function(){var g=document.getElementById('av-grid');if(!g)return;var k=['a','b','c','',''],h='';
+for(var i=0;i<35;i++){h+='<span class="'+k[(i*13+Math.floor(i/7)*5+(i%3))%5]+'" style="animation-delay:'+((i%7)*.35+Math.floor(i/7)*.2).toFixed(2)+'s"></span>';}
+g.innerHTML=h;})();
+</script>

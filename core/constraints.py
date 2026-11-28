@@ -347,10 +347,22 @@ class ConstraintEvaluator:
                  first_weekday: int = 0,
                  fitness_mode: str = 'paper',
                  calibration: Dict[str, float] = None,
-                 custom_rules: List[Dict[str, Any]] = None):
+                 custom_rules: List[Dict[str, Any]] = None,
+                 disabled_keys: List[str] = None):
         self.C = C or ATCConstraints()
         self.W = sanitize_weights(weights or {})
         self.first_weekday = first_weekday
+
+        # Aturan bawaan yang dinonaktifkan admin: dikeluarkan dari
+        # HARD_KEYS / SOFT_KEYS dan bobotnya dinolkan, sehingga tidak lagi
+        # dihitung sebagai pelanggaran oleh algoritma mana pun.
+        self.disabled_keys = frozenset(k for k in (disabled_keys or [])
+                                       if k in self.W)
+        if self.disabled_keys:
+            self.HARD_KEYS = tuple(k for k in self.HARD_KEYS if k not in self.disabled_keys)
+            self.SOFT_KEYS = tuple(k for k in self.SOFT_KEYS if k not in self.disabled_keys)
+            for k in self.disabled_keys:
+                self.W[k] = 0.0
 
         # Aturan tambahan dari admin (teks bebas yang sudah diterjemahkan
         # menjadi aturan terstruktur, lihat core/custom_rules.py). Tiap
@@ -531,7 +543,7 @@ class ConstraintEvaluator:
 
         def add(key: str, n: int):
             nonlocal pen
-            if n:
+            if n and _vkind(key) not in self.disabled_keys:
                 viol[key] = viol.get(key, 0) + n
                 pen += n * self.W.get(_vkind(key), 0.0)
 
@@ -1476,7 +1488,8 @@ def calibrate_normalization(personnel: List[ATCPersonnel], days: int,
                             samples: int = 12,
                             seed: int = 12345,
                             shifts: List[Shift] = None,
-                            custom_rules: List[Dict[str, Any]] = None) -> Dict[str, float]:
+                            custom_rules: List[Dict[str, Any]] = None,
+                            disabled_keys: List[str] = None) -> Dict[str, float]:
     """
     Kalibrasi skala normalisasi dari solusi acak yang benar-benar teramati.
 
@@ -1492,7 +1505,8 @@ def calibrate_normalization(personnel: List[ATCPersonnel], days: int,
     """
     C = C or ATCConstraints()
     ev = ConstraintEvaluator(C, weights, fitness_mode='legacy',
-                             custom_rules=custom_rules)
+                             custom_rules=custom_rules,
+                             disabled_keys=disabled_keys)
 
     max_hard, max_soft = 0.0, 0.0
 
