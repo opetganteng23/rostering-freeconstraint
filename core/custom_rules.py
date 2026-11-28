@@ -32,12 +32,12 @@ KODE yang dapat dipakai pada `codes` / `sequence`
   diklat/sakit), LEAVE, PERMIT, TRAINING, SICK.
 """
 
-import json
-import os
 import threading
 import time
 import uuid
 from typing import Any, Callable, Dict, List, Optional, Tuple
+
+from . import storage
 
 
 # ==================================================================
@@ -421,20 +421,11 @@ class RulesStore:
         self._lock = threading.Lock()
 
     def _read(self) -> List[Dict[str, Any]]:
-        if not os.path.exists(self.path):
-            return []
-        try:
-            with open(self.path, 'r', encoding='utf-8') as f:
-                data = json.load(f)
-            return data if isinstance(data, list) else data.get('rules', [])
-        except (OSError, ValueError):
-            return []
+        data = storage.load('rules', self.path) or []
+        return data if isinstance(data, list) else data.get('rules', [])
 
     def _write(self, items: List[Dict[str, Any]]):
-        tmp = self.path + '.tmp'
-        with open(tmp, 'w', encoding='utf-8') as f:
-            json.dump({'version': 1, 'rules': items}, f, ensure_ascii=False, indent=2)
-        os.replace(tmp, self.path)
+        storage.save('rules', self.path, {'version': 1, 'rules': items})
 
     def list(self) -> List[Dict[str, Any]]:
         with self._lock:

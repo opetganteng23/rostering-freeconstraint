@@ -12,11 +12,11 @@ Akun pengguna, peran, dan reset password.
   Link reset berlaku sekali pakai dan kedaluwarsa (default 24 jam). Yang
   disimpan hanya hash token-nya.
 
-Data disimpan di file JSON (USERS_FILE, default users.json).
+Data disimpan lewat core/storage.py: database bila DATABASE_URL terisi,
+selain itu file JSON (USERS_FILE, default users.json).
 """
 
 import hashlib
-import json
 import os
 import re
 import secrets
@@ -28,6 +28,8 @@ from email.message import EmailMessage
 from typing import Any, Dict, List, Optional, Tuple
 
 from werkzeug.security import check_password_hash, generate_password_hash
+
+from . import storage
 
 ROLES = ('admin', 'user')
 ROLE_LABEL = {'admin': 'Admin', 'user': 'Pengguna'}
@@ -70,23 +72,14 @@ class UserStore:
 
     # -- file ---------------------------------------------------------
     def _read(self) -> Dict[str, Any]:
-        if not os.path.exists(self.path):
-            return {'users': [], 'reset_requests': [], 'reset_tokens': []}
-        try:
-            with open(self.path, 'r', encoding='utf-8') as f:
-                data = json.load(f)
-        except (OSError, ValueError):
-            data = {}
+        data = storage.load('users', self.path) or {}
         data.setdefault('users', [])
         data.setdefault('reset_requests', [])
         data.setdefault('reset_tokens', [])
         return data
 
     def _write(self, data: Dict[str, Any]):
-        tmp = self.path + '.tmp'
-        with open(tmp, 'w', encoding='utf-8') as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
-        os.replace(tmp, self.path)
+        storage.save('users', self.path, data)
 
     # -- bootstrap ----------------------------------------------------
     def ensure_bootstrap_admin(self, username: str, password: str, name: str = 'Administrator'):

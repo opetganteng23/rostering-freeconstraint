@@ -8,7 +8,6 @@ sehingga perubahan angka tidak memerlukan perubahan kode.
 """
 
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for
-import json
 import threading
 import time
 import uuid
@@ -22,6 +21,7 @@ from dotenv import load_dotenv
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env'))
 
+from core import storage
 from core.config import (
     CONSTRAINT_SCHEMA, WEIGHT_SCHEMA, SHIFT_SCHEMA,
     default_constraint_values, default_weight_values, sanitize_weights,
@@ -96,11 +96,7 @@ class BuiltinRulesStore:
         self._lock = threading.Lock()
 
     def _read(self) -> Dict[str, Any]:
-        try:
-            with open(self.path, encoding='utf-8') as fh:
-                data = json.load(fh)
-        except (OSError, ValueError):
-            data = {}
+        data = storage.load('builtin_rules', self.path) or {}
         valid = {w['field'] for w in WEIGHT_SCHEMA}
         disabled = [k for k in data.get('disabled', []) if k in valid]
         # Aturan opsional (mis. rotasi tugas aktif) nonaktif sampai admin
@@ -125,10 +121,7 @@ class BuiltinRulesStore:
             if hidden is not None:
                 data['hidden'] = bool(hidden)
             data['defaults_v2'] = True
-            tmp = self.path + '.tmp'
-            with open(tmp, 'w', encoding='utf-8') as fh:
-                json.dump(data, fh, ensure_ascii=False, indent=2)
-            os.replace(tmp, self.path)
+            storage.save('builtin_rules', self.path, data)
             return data
 
 

@@ -12,13 +12,12 @@ untuk memilih kolom batas pada CONSTRAINT_SCHEMA. Pola baru memakai profil
 'high'; nilai yang ditulis admin menimpa kolom profil tersebut.
 """
 
-import json
-import os
 import threading
 import time
 import uuid
 from typing import Any, Dict, List, Optional
 
+from . import storage
 from .config import CONSTRAINT_SCHEMA, default_constraint_values
 
 BASES = ('high', 'medium', 'low')
@@ -193,21 +192,14 @@ class PatternStore:
         return out
 
     def _read(self) -> List[Dict[str, Any]]:
-        try:
-            with open(self.path, encoding='utf-8') as fh:
-                data = json.load(fh)
-            items = data.get('patterns') if isinstance(data, dict) else None
-        except (OSError, ValueError):
-            items = None
+        data = storage.load('patterns', self.path)
+        items = data.get('patterns') if isinstance(data, dict) else None
         if not items:
             return self._defaults()
         return items
 
     def _write(self, items: List[Dict[str, Any]]) -> None:
-        tmp = self.path + '.tmp'
-        with open(tmp, 'w', encoding='utf-8') as fh:
-            json.dump({'patterns': items}, fh, ensure_ascii=False, indent=2)
-        os.replace(tmp, self.path)
+        storage.save('patterns', self.path, {'patterns': items})
 
     def list(self) -> List[Dict[str, Any]]:
         with self._lock:

@@ -763,3 +763,11 @@ menimpa nilai pola pada job tersebut.
 3. Suyanto, Ariyanto & Ariyanto (2022). Komodo Mlipir Algorithm. *Applied Soft Computing*, 114.
 4. Deb et al. (2002). NSGA-II. *IEEE Trans. Evolutionary Computation*.
 5. Mladenovic & Hansen (1997). Variable Neighborhood Search. *Computers & OR*.
+
+## Penyimpanan data
+
+Akun, aturan tambahan, pengaturan aturan bawaan, dan pola kerja disimpan lewat
+`core/storage.py`. Bila `DATABASE_URL` terisi di `.env`, data masuk ke PostgreSQL
+(mis. Neon) pada tabel `app_documents`, yang dibuat otomatis. Isi file JSON yang
+sudah ada disalin sekali saat pertama dipakai. Bila kosong, data disimpan di file
+JSON. Jalankan backend sebagai satu proses saja. Hasil roster tidak disimpan di database.

@@ -8,3 +8,5 @@ gunicorn==23.0.0
 anthropic==2.14.0
 # Server produksi di PC (serve.py)
 waitress==3.0.2
+# Database PostgreSQL (Neon), dipakai bila DATABASE_URL terisi
+psycopg[binary]==3.3.9
