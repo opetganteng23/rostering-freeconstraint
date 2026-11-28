@@ -1,0 +1,1021 @@
+{
+ "days": 31,
+ "month": "2026-12",
+ "personnel": [
+  {
+   "id": "P001",
+   "name": "Arif Utami",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": [
+    25
+   ]
+  },
+  {
+   "id": "P002",
+   "name": "Dian Prasetyo",
+   "leave_days": [
+    23,
+    24
+   ],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P003",
+   "name": "Hadi Effendi",
+   "leave_days": [],
+   "permit_days": [
+    28
+   ],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P004",
+   "name": "Taufik Ramadhan",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P005",
+   "name": "Hadi Ramadhan",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P006",
+   "name": "Lestari Hidayat",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P007",
+   "name": "Rina Pertiwi",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": [
+    26,
+    27
+   ]
+  },
+  {
+   "id": "P008",
+   "name": "Wulan Santoso",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P009",
+   "name": "Arif Pertiwi",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P010",
+   "name": "Sari Pertiwi",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P011",
+   "name": "Candra Handayani",
+   "leave_days": [],
+   "permit_days": [
+    15
+   ],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P012",
+   "name": "Sari Saputra",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P013",
+   "name": "Joko Marlina",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P014",
+   "name": "Kartika Firmansyah",
+   "leave_days": [
+    3,
+    4
+   ],
+   "permit_days": [
+    20
+   ],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P015",
+   "name": "Indah Maharani",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P016",
+   "name": "Fitri Pertiwi",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P017",
+   "name": "Putra Prasetyo",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P018",
+   "name": "Irwan Firmansyah",
+   "leave_days": [
+    16,
+    17,
+    18
+   ],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P019",
+   "name": "Indah Wijaya",
+   "leave_days": [],
+   "permit_days": [
+    30
+   ],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P020",
+   "name": "Rahmat Hidayat",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P021",
+   "name": "Mega Permata",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P022",
+   "name": "Novi Purnomo",
+   "leave_days": [
+    21,
+    22,
+    23,
+    24
+   ],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": [
+    11,
+    12
+   ]
+  },
+  {
+   "id": "P023",
+   "name": "Novi Firmansyah",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P024",
+   "name": "Hadi Prasetyo",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P025",
+   "name": "Nanda Maharani",
+   "leave_days": [
+    15,
+    16,
+    17,
+    18
+   ],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": [
+    2,
+    3
+   ]
+  },
+  {
+   "id": "P026",
+   "name": "Novi Saputra",
+   "leave_days": [
+    2,
+    3,
+    4
+   ],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": [
+    16
+   ]
+  },
+  {
+   "id": "P027",
+   "name": "Joko Santoso",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P028",
+   "name": "Galih Rahayu",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P029",
+   "name": "Candra Purnomo",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P030",
+   "name": "Adi Prasetyo",
+   "leave_days": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P031",
+   "name": "Kartika Handayani",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P032",
+   "name": "Ani Susilo",
+   "leave_days": [],
+   "permit_days": [
+    27
+   ],
+   "training_days": [
+    8,
+    9
+   ],
+   "sick_days": [
+    29
+   ]
+  },
+  {
+   "id": "P033",
+   "name": "Arif Atmaja",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P034",
+   "name": "Dedi Maharani",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [
+    12,
+    13
+   ],
+   "sick_days": []
+  },
+  {
+   "id": "P035",
+   "name": "Putri Firmansyah",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [
+    18,
+    19,
+    20
+   ],
+   "sick_days": []
+  },
+  {
+   "id": "P036",
+   "name": "Arif Santoso",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P037",
+   "name": "Galih Wijaya",
+   "leave_days": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P038",
+   "name": "Adi Firmansyah",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P039",
+   "name": "Putri Nugroho",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P040",
+   "name": "Sari Hidayat",
+   "leave_days": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "permit_days": [
+    28
+   ],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P041",
+   "name": "Maya Rahayu",
+   "leave_days": [],
+   "permit_days": [
+    8
+   ],
+   "training_days": [
+    4,
+    5
+   ],
+   "sick_days": []
+  },
+  {
+   "id": "P042",
+   "name": "Wulan Rahayu",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P043",
+   "name": "Lukman Purnomo",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P044",
+   "name": "Dewi Utami",
+   "leave_days": [
+    20,
+    21,
+    22
+   ],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P045",
+   "name": "Budi Marlina",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P046",
+   "name": "Fajar Kusuma",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P047",
+   "name": "Citra Susilo",
+   "leave_days": [],
+   "permit_days": [
+    10
+   ],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P048",
+   "name": "Eka Kusuma",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P049",
+   "name": "Taufik Rahayu",
+   "leave_days": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P050",
+   "name": "Eka Marlina",
+   "leave_days": [],
+   "permit_days": [
+    17
+   ],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P051",
+   "name": "Putra Ramadhan",
+   "leave_days": [],
+   "permit_days": [
+    12
+   ],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P052",
+   "name": "Eko Wijaya",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P053",
+   "name": "Nanda Atmaja",
+   "leave_days": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": [
+    14,
+    15
+   ]
+  },
+  {
+   "id": "P054",
+   "name": "Hana Santoso",
+   "leave_days": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P055",
+   "name": "Lestari Handayani",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P056",
+   "name": "Ani Handayani",
+   "leave_days": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "permit_days": [],
+   "training_days": [
+    16,
+    17
+   ],
+   "sick_days": [
+    22
+   ]
+  },
+  {
+   "id": "P057",
+   "name": "Mega Marlina",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P058",
+   "name": "Dian Permata",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P059",
+   "name": "Ani Saputra",
+   "leave_days": [
+    12,
+    13,
+    14
+   ],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P060",
+   "name": "Indah Purnomo",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P061",
+   "name": "Indah Santoso",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P062",
+   "name": "Dedi Ramadhan",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P063",
+   "name": "Taufik Saputra",
+   "leave_days": [],
+   "permit_days": [
+    18
+   ],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P064",
+   "name": "Galih Setiawan",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [
+    28,
+    29
+   ],
+   "sick_days": []
+  },
+  {
+   "id": "P065",
+   "name": "Ayu Maharani",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P066",
+   "name": "Rina Gunawan",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P067",
+   "name": "Lestari Wijaya",
+   "leave_days": [],
+   "permit_days": [
+    11
+   ],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P068",
+   "name": "Maya Purnomo",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P069",
+   "name": "Mega Hakim",
+   "leave_days": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "permit_days": [
+    7
+   ],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P070",
+   "name": "Irwan Saputra",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P071",
+   "name": "Dewi Saputra",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P072",
+   "name": "Agus Santoso",
+   "leave_days": [],
+   "permit_days": [
+    18
+   ],
+   "training_days": [],
+   "sick_days": [
+    17
+   ]
+  },
+  {
+   "id": "P073",
+   "name": "Rahmat Setiawan",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P074",
+   "name": "Mega Prasetyo",
+   "leave_days": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P075",
+   "name": "Eko Prasetyo",
+   "leave_days": [
+    16,
+    17,
+    18,
+    19
+   ],
+   "permit_days": [
+    13
+   ],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P076",
+   "name": "Eka Gunawan",
+   "leave_days": [
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "permit_days": [
+    27
+   ],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P077",
+   "name": "Galih Gunawan",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [
+    26,
+    27
+   ],
+   "sick_days": []
+  },
+  {
+   "id": "P078",
+   "name": "Fitri Susilo",
+   "leave_days": [
+    6,
+    7,
+    8
+   ],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P079",
+   "name": "Ani Anggraini",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P080",
+   "name": "Fajar Hakim",
+   "leave_days": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P081",
+   "name": "Taufik Wijaya",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P082",
+   "name": "Irwan Ramadhan",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P083",
+   "name": "Indah Anggraini",
+   "leave_days": [
+    11,
+    12
+   ],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P084",
+   "name": "Hadi Wijaya",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P085",
+   "name": "Rina Atmaja",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P086",
+   "name": "Arif Maharani",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P087",
+   "name": "Fitri Wijaya",
+   "leave_days": [
+    22,
+    23,
+    24,
+    25,
+    26
+   ],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P088",
+   "name": "Hadi Setiawan",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P089",
+   "name": "Putra Utami",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [
+    5,
+    6,
+    7
+   ],
+   "sick_days": []
+  },
+  {
+   "id": "P090",
+   "name": "Nanda Setiawan",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P091",
+   "name": "Rina Hidayat",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [
+    21,
+    22
+   ],
+   "sick_days": []
+  },
+  {
+   "id": "P092",
+   "name": "Joko Effendi",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [
+    26,
+    27
+   ],
+   "sick_days": []
+  },
+  {
+   "id": "P093",
+   "name": "Rina Utami",
+   "leave_days": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P094",
+   "name": "Taufik Hakim",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P095",
+   "name": "Fajar Susilo",
+   "leave_days": [
+    23,
+    24,
+    25
+   ],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P096",
+   "name": "Hana Hidayat",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [
+    14,
+    15,
+    16
+   ],
+   "sick_days": [
+    31
+   ]
+  },
+  {
+   "id": "P097",
+   "name": "Citra Effendi",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P098",
+   "name": "Rahmat Effendi",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P099",
+   "name": "Wulan Nugroho",
+   "leave_days": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  },
+  {
+   "id": "P100",
+   "name": "Irwan Prasetyo",
+   "leave_days": [],
+   "permit_days": [],
+   "training_days": [],
+   "sick_days": []
+  }
+ ]
+}

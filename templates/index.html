@@ -807,6 +807,9 @@ body.builtin-hidden:not(.is-admin) #cat-cbox{display:none}
       <button class="bulk-btn" onclick="clearAllField('.pt','Diklat')">Hapus Diklat</button>
       <button class="bulk-btn" onclick="clearAllField('.psk','Sakit')">Hapus Sakit</button>
     </div>
+    <input type="file" id="p-file" accept=".json,application/json" hidden onchange="importDataset(this)">
+    <button class="btn btn-sm" style="width:100%;margin-bottom:6px"
+            onclick="document.getElementById('p-file').click()"><i data-icon="file-text" data-size="14"></i> Impor dataset (.json)</button>
     <div class="pinfo" id="p-info"></div>
     <div id="pers-list"></div>
     <button class="btn btn-sm" id="p-more" style="width:100%;margin-top:6px;display:none"
@@ -2154,6 +2157,29 @@ async function loadDemo() {
       addP({id:`P${String(i+1).padStart(2,'0')}`, name:nm[i],
             leave_days:[i+1], training_days:[]});
     }
+  }
+}
+
+// Muat personel dari file JSON: {days, month, personnel: [...]}
+async function importDataset(input) {
+  const file = input.files[0];
+  input.value = '';
+  if (!file) return;
+  try {
+    const d = JSON.parse((await file.text()).replace(/^\uFEFF/, ''));
+    const list = Array.isArray(d) ? d : d.personnel;
+    if (!Array.isArray(list) || !list.length || !list.every(p => p && typeof p === 'object')) {
+      throw new Error('daftar "personnel" tidak ditemukan');
+    }
+    clearP();
+    if (d.days >= 7 && d.days <= 31) document.getElementById('days').value = d.days;
+    if (/^\d{4}-\d{2}$/.test(d.month || '')) document.getElementById('month').value = d.month;
+    // Teks dari file dibersihkan karena disisipkan ke HTML
+    const clean = v => String(v == null ? '' : v).replace(/[<>"&]/g, '');
+    list.forEach(p => addP({...p, id: clean(p.id), name: clean(p.name), sector: clean(p.sector)}));
+    notify(`${list.length} personel diimpor`, 'ok');
+  } catch (e) {
+    notify('File dataset tidak bisa dibaca: ' + e.message, 'err');
   }
 }
 
