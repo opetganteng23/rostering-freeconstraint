@@ -17,6 +17,11 @@ from .config import (
     CONSTRAINT_SCHEMA, WEIGHT_SCHEMA,
     sanitize_constraints, sanitize_weights, sanitize_shifts,
 )
+from .custom_rules import (
+    evaluate_rule as evaluate_custom_rule,
+    rule_key as custom_rule_key,
+    soft_maximum as custom_soft_maximum,
+)
 
 
 # ==================================================================
@@ -341,10 +346,27 @@ class ConstraintEvaluator:
                  weights: Dict[str, float] = None,
                  first_weekday: int = 0,
                  fitness_mode: str = 'paper',
-                 calibration: Dict[str, float] = None):
+                 calibration: Dict[str, float] = None,
+                 custom_rules: List[Dict[str, Any]] = None):
         self.C = C or ATCConstraints()
         self.W = sanitize_weights(weights or {})
         self.first_weekday = first_weekday
+
+        # Aturan tambahan dari admin (teks bebas yang sudah diterjemahkan
+        # menjadi aturan terstruktur, lihat core/custom_rules.py). Tiap
+        # aturan mendapat kunci pelanggaran sendiri 'custom:<id>' dan
+        # bobotnya sendiri, lalu digabung ke HARD_KEYS / SOFT_KEYS pada
+        # level INSTANCE sehingga seluruh optimizer otomatis ikut
+        # memperhitungkannya tanpa perubahan kode.
+        self.custom_rules: List[Dict[str, Any]] = list(custom_rules or [])
+        if self.custom_rules:
+            hard_extra, soft_extra = [], []
+            for r in self.custom_rules:
+                key = custom_rule_key(r)
+                self.W[key] = float(r.get('weight', 1.0))
+                (hard_extra if r.get('kind') == 'hard' else soft_extra).append(key)
+            self.HARD_KEYS = tuple(self.HARD_KEYS) + tuple(hard_extra)
+            self.SOFT_KEYS = tuple(self.SOFT_KEYS) + tuple(soft_extra)
 
         self.fitness_mode = (fitness_mode if fitness_mode in self.FITNESS_MODES
                              else 'paper')
@@ -426,6 +448,8 @@ class ConstraintEvaluator:
             'weekend_off':     n_p * max(1, int(self.C.min_weekend_off)),
             'isolated_off':    n_p * max(1, n_d // 2),
             'leave_cluster':   n_d,
+            **{custom_rule_key(r): custom_soft_maximum(r, sol)
+               for r in self.custom_rules if r.get('kind') != 'hard'},
         }
 
     def _fitness_paper(self, summary: Dict[str, int],
@@ -543,6 +567,10 @@ class ConstraintEvaluator:
         add('workload_spread',self._check_workload_spread(sol))
         add('night_spread',   self._check_night_spread(sol))
         add('leave_cluster',  self._check_leave_cluster(sol))
+
+        # aturan tambahan dari admin
+        for r in self.custom_rules:
+            add(custom_rule_key(r), evaluate_custom_rule(r, sol, self.first_weekday))
 
         return viol, pen
 
@@ -1447,7 +1475,8 @@ def calibrate_normalization(personnel: List[ATCPersonnel], days: int,
                             weights: Dict[str, float] = None,
                             samples: int = 12,
                             seed: int = 12345,
-                            shifts: List[Shift] = None) -> Dict[str, float]:
+                            shifts: List[Shift] = None,
+                            custom_rules: List[Dict[str, Any]] = None) -> Dict[str, float]:
     """
     Kalibrasi skala normalisasi dari solusi acak yang benar-benar teramati.
 
@@ -1462,7 +1491,8 @@ def calibrate_normalization(personnel: List[ATCPersonnel], days: int,
     justru itu yang ingin diukur.
     """
     C = C or ATCConstraints()
-    ev = ConstraintEvaluator(C, weights, fitness_mode='legacy')
+    ev = ConstraintEvaluator(C, weights, fitness_mode='legacy',
+                             custom_rules=custom_rules)
 
     max_hard, max_soft = 0.0, 0.0
 

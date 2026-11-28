@@ -18,3 +18,13 @@ hasil_cek*/
 hasil*/
 
 PANDUAN_RUNNING_BENCHMARK.pdf
+
+# Aturan tambahan yang disimpan admin (data operasional, bukan kode)
+rules.json
+rules.json.tmp
+
+# Virtualenv dan varian file rahasia
+.venv/
+venv/
+.env.*
+!.env.example

@@ -37,14 +37,20 @@ from core.nsga2 import NSGA2Optimizer
 from core.ga import GeneticAlgorithmOptimizer
 from core.vns import VNSOptimizer
 from core.komodo import KomodoMlipirOptimizer
+from core.custom_rules import RulesStore, RuleError, TEMPLATES
+from core.rule_translator import translate_rule, TranslatorError, is_configured as translator_ready
 
 # Registry algoritma yang dapat dipilih dari web.
 # Kunci dipakai di request JSON, nilainya (label, kelas).
+# KMA adalah algoritma UTAMA untuk membuat roster di web. Algoritma lain
+# tetap tersedia sebagai pembanding (menu Perbandingan dan bench.py).
+DEFAULT_ALGORITHM = 'kma'
+
 ALGORITHMS = {
+    'kma':      ('KMA - Komodo Mlipir Algorithm',                 KomodoMlipirOptimizer),
     'hsa':      ('HSA - Harmony Search Algorithm (murni)',        PureHarmonySearchOptimizer),
     'ga':       ('GA - Genetic Algorithm (klasik)',               GeneticAlgorithmOptimizer),
     'nsga2':    ('NSGA-II - Multi-Objective Genetic Algorithm',   NSGA2Optimizer),
-    'kma':      ('KMA - Komodo Mlipir Algorithm',                 KomodoMlipirOptimizer),
     'vns':      ('VNS - Variable Neighborhood Search',            VNSOptimizer),
 }
 
@@ -57,6 +63,12 @@ app = Flask(__name__)
 app.secret_key = os.environ.get('FLASK_SECRET_KEY', 'change-this-secret-key')
 
 jobs: Dict[str, Dict[str, Any]] = {}
+
+# Aturan tambahan (teks bebas) yang ditetapkan admin. Disimpan permanen di
+# file JSON sehingga berlaku untuk seluruh proses optimasi berikutnya.
+RULES_FILE = os.environ.get('RULES_FILE') or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), 'rules.json')
+rules_store = RulesStore(RULES_FILE)
 _jobs_lock = threading.Lock()
 
 
@@ -197,7 +209,7 @@ def api_algorithms():
             {'key': k, 'label': v[0], 'name': v[1].name}
             for k, v in ALGORITHMS.items()
         ],
-        'default': 'hsa',
+        'default': DEFAULT_ALGORITHM,
     })
 
 
@@ -207,7 +219,7 @@ def api_constraints():
     return jsonify(default_constraint_values())
 
 
-def _calibrate(personnel, days, category, C, weights, shifts):
+def _calibrate(personnel, days, category, C, weights, shifts, custom_rules=None):
     """
     Hitung skala normalisasi bersama untuk satu permintaan.
 
@@ -217,14 +229,14 @@ def _calibrate(personnel, days, category, C, weights, shifts):
     try:
         return calibrate_normalization(personnel, days, category, C=C,
                                        weights=weights, samples=8,
-                                       shifts=shifts)
+                                       shifts=shifts, custom_rules=custom_rules)
     except Exception as e:
         print('[WARN] kalibrasi gagal (%s); memakai estimasi analitis.' % e)
         return None
 
 
 def _build_optimizer(algo_key, C, weights, shifts, first_weekday, _f, days,
-                     calibration=None, fitness_mode='paper'):
+                     calibration=None, fitness_mode='paper', custom_rules=None):
     """
     Bangun optimizer sesuai algoritma yang dipilih pengguna.
 
@@ -241,6 +253,7 @@ def _build_optimizer(algo_key, C, weights, shifts, first_weekday, _f, days,
         ni            = _f('ni', 400, int),
         fitness_mode  = fitness_mode,
         calibration   = calibration,
+        custom_rules  = custom_rules,
     )
 
     if algo_key == 'hsa':
@@ -332,8 +345,8 @@ def api_optimize():
 
     algo = data.get('algo_params', {}) if _is_admin() else {}
 
-    # Algoritma yang dipilih pengguna. Default HSA agar perilaku lama tetap.
-    algo_key = str(data.get('algorithm', 'hsa')).lower()
+    # Algoritma yang dipilih pengguna. Default KMA (algoritma utama).
+    algo_key = str(data.get('algorithm', DEFAULT_ALGORITHM)).lower()
     if algo_key not in ALGORITHMS:
         return jsonify({'error': 'Algoritma tidak dikenal: %s. Pilihan: %s'
                         % (algo_key, ', '.join(ALGORITHMS))}), 400
@@ -354,15 +367,21 @@ def api_optimize():
             'start_time': datetime.now().isoformat(),
         }
 
+    # Aturan tambahan aktif diambil SEKALI saat job dimulai (snapshot),
+    # sehingga perubahan aturan di tengah proses tidak mengacaukan job.
+    custom_rules = rules_store.active_rules()
+
     def run():
         try:
             # Kalibrasi normalisasi fitness, dipakai konsisten dalam job ini.
-            calib = _calibrate(personnel, days, category, C, weights, shifts)
+            calib = _calibrate(personnel, days, category, C, weights, shifts,
+                               custom_rules)
 
             optimizer = _build_optimizer(
                 algo_key, C, weights, shifts,
                 _first_weekday(month), _f, days,
-                calibration=calib, fitness_mode='gated')
+                calibration=calib, fitness_mode='gated',
+                custom_rules=custom_rules)
 
             def cb(info):
                 with _jobs_lock:
@@ -397,6 +416,7 @@ def api_optimize():
                 'constraints':   {f.name: getattr(C, f.name)
                                   for f in C.__dataclass_fields__.values()},
                 'month':         month,
+                'custom_rules':  _custom_rule_labels(custom_rules),
             }
             for p in personnel:
                 result['roster'][p.id] = {
@@ -484,11 +504,14 @@ def api_compare():
             'start_time': datetime.now().isoformat(),
         }
 
+    custom_rules = rules_store.active_rules()
+
     def run():
         try:
             comparisons = []
             first_weekday = _first_weekday(month)
-            calib = _calibrate(personnel, days, category, C, weights, shifts)
+            calib = _calibrate(personnel, days, category, C, weights, shifts,
+                               custom_rules)
 
             for idx, key in enumerate(keys):
                 label = ALGORITHMS[key][0]
@@ -503,7 +526,8 @@ def api_compare():
                 # sehingga nilai fitness tetap sebanding antar algoritma.
                 optimizer = _build_optimizer(
                     key, C, weights, shifts, first_weekday, _f, days,
-                    calibration=calib, fitness_mode='gated')
+                    calibration=calib, fitness_mode='gated',
+                    custom_rules=custom_rules)
 
                 # Progres tiap algoritma dipetakan ke porsinya sendiri pada
                 # bilah progres global, sehingga bilah bergerak mulus dari
@@ -587,6 +611,7 @@ def api_compare():
                     'days':        days,
                     'category':    category,
                     'personnel_count': len(personnel),
+                    'custom_rules': _custom_rule_labels(custom_rules),
                 }
 
         except Exception as e:
@@ -814,6 +839,104 @@ def api_job(job_id):
             'mode':     job.get('mode', 'single'),
             'current':  job.get('current'),
         })
+
+
+# ==================================================================
+# ATURAN TAMBAHAN (TEKS BEBAS)
+# ==================================================================
+
+def _custom_rule_labels(custom_rules) -> Dict[str, Dict[str, Any]]:
+    """Label tiap kunci pelanggaran 'custom:<id>' untuk ditampilkan di web."""
+    return {'custom:%s' % r['id']: {'label': r.get('label', ''),
+                                    'kind': r.get('kind'),
+                                    'source_text': r.get('source_text', '')}
+            for r in custom_rules or []}
+
+
+@app.route('/api/rules')
+def api_rules_list():
+    """Daftar aturan tambahan. Dapat dilihat siapa pun (hanya-baca)."""
+    return jsonify({
+        'rules':      rules_store.list(),
+        'templates':  TEMPLATES,
+        'translator': translator_ready(),
+    })
+
+
+@app.route('/api/rules/translate', methods=['POST'])
+@admin_required
+def api_rules_translate():
+    """
+    Terjemahkan teks aturan menjadi aturan terstruktur lewat Claude API.
+    Belum disimpan: hasilnya ditampilkan dulu untuk dikonfirmasi admin.
+
+    Request JSON: { text, category, shifts: [...], personnel: [{id,name}] }
+    """
+    data = request.json or {}
+    category = data.get('category', 'high')
+    C = make_constraints(None)
+    shifts = build_shifts(category, data.get('shifts'), C)
+    context = {
+        'category':  category,
+        'shifts':    [s.to_dict() for s in shifts],
+        'personnel': [{'id': str(p.get('id', '')), 'name': str(p.get('name', ''))}
+                      for p in (data.get('personnel') or [])
+                      if isinstance(p, dict)],
+    }
+    try:
+        result = translate_rule(data.get('text', ''), context)
+    except TranslatorError as e:
+        return jsonify({'error': str(e)}), 400
+    except Exception as e:                     # jangan bocorkan traceback ke web
+        traceback.print_exc()
+        return jsonify({'error': 'Gagal menerjemahkan aturan: %s' % e}), 500
+    return jsonify(result)
+
+
+@app.route('/api/rules', methods=['POST'])
+@admin_required
+def api_rules_create():
+    """
+    Simpan aturan yang sudah dikonfirmasi admin.
+    Request JSON: { text, interpretation, rules: [aturan terstruktur], active }
+    Aturan divalidasi ulang di server sebelum disimpan.
+    """
+    data = request.json or {}
+    text = str(data.get('text') or '').strip()
+    if not text:
+        return jsonify({'error': 'Teks aturan kosong'}), 400
+    try:
+        entry = rules_store.add(text, data.get('rules') or [],
+                                interpretation=str(data.get('interpretation') or ''),
+                                active=data.get('active', True),
+                                created_by=os.environ.get('ADMIN_USERNAME', 'admin'))
+    except RuleError as e:
+        return jsonify({'error': str(e)}), 400
+    return jsonify(entry), 201
+
+
+@app.route('/api/rules/<rid>', methods=['PATCH'])
+@admin_required
+def api_rules_update(rid):
+    """Aktifkan/nonaktifkan aturan, atau ganti hasil terjemahannya."""
+    data = request.json or {}
+    changes = {k: data[k] for k in ('active', 'text', 'interpretation', 'rules')
+               if k in data}
+    try:
+        entry = rules_store.update(rid, **changes)
+    except RuleError as e:
+        return jsonify({'error': str(e)}), 400
+    if entry is None:
+        return jsonify({'error': 'Aturan tidak ditemukan'}), 404
+    return jsonify(entry)
+
+
+@app.route('/api/rules/<rid>', methods=['DELETE'])
+@admin_required
+def api_rules_delete(rid):
+    if not rules_store.delete(rid):
+        return jsonify({'error': 'Aturan tidak ditemukan'}), 404
+    return jsonify({'deleted': rid})
 
 
 @app.route('/api/demo')

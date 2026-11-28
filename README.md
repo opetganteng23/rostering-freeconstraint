@@ -511,6 +511,33 @@ tiap jenis constraint punya bobot sendiri (hard 30–90, soft 1–3).
 
 ---
 
+## 0.6 Aturan Tambahan (Teks Bebas) dan KMA sebagai Algoritma Utama
+
+**KMA adalah algoritma utama** untuk membuat roster di web (`DEFAULT_ALGORITHM`
+di `app.py`). HSA, GA, NSGA-II, dan VNS tetap tersedia sebagai pembanding.
+
+**Aturan tambahan** ditulis admin dengan bahasa bebas di panel *Aturan Tambahan*:
+
+1. Admin menulis aturan, mis. *"Setiap personel maksimal 2 kali dinas malam dalam seminggu"*.
+2. Tombol **Terjemahkan dengan Claude** memanggil Claude API (`core/rule_translator.py`)
+   **sekali** untuk memetakan teks ke pola aturan terstruktur (`core/custom_rules.py`).
+   Teks yang tidak cocok dengan pola apa pun atau ambigu ditolak beserta alasannya.
+3. Admin memeriksa hasil terjemahan lalu **Simpan & Aktifkan**. Aturan disimpan di `rules.json`.
+4. Saat optimasi, aturan aktif dicek oleh `ConstraintEvaluator` dengan Python murni
+   (Claude tidak dipanggil selama optimasi), sehingga berlaku untuk KMA dan algoritma lain.
+
+Pola yang didukung: `max_count`, `min_count`, `max_consecutive`, `forbidden_sequence`,
+`forbid`, `require`, `staffing_min`, `staffing_max`, `fairness_spread`, `max_hours`.
+Menambah pola baru: tambahkan di `TEMPLATES` dan `evaluate_rule()` pada `core/custom_rules.py`.
+
+Konfigurasi `.env`: `ANTHROPIC_API_KEY` (wajib untuk menerjemahkan), `RULES_MODEL`
+(opsional, default `claude-opus-5-5`), `RULES_FILE` (opsional).
+
+`bench.py` dan halaman eksperimen **tidak** memakai aturan tambahan, sehingga hasil
+benchmark penelitian tetap sebanding dengan hasil sebelumnya.
+
+---
+
 ## 1. Mengubah Constraint TANPA Menyentuh Kodingan
 
 Seluruh angka constraint hidup di **`core/config.py`** sebagai metadata,

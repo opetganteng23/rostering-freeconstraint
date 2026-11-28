@@ -193,6 +193,21 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
   color:var(--tx2);line-height:1.6}
 .info-box strong{color:var(--purple)}
 
+/* ── Aturan tambahan (teks bebas) ── */
+.rule-ta{width:100%;box-sizing:border-box;background:var(--surf2);border:1px solid var(--bdr2);
+  border-radius:var(--r);color:var(--tx);font-size:12px;line-height:1.5;font-family:inherit;padding:8px;resize:vertical}
+.rule-card{border:1px solid var(--bdr);border-radius:var(--r);padding:8px 10px;margin-top:6px;
+  font-size:11px;background:var(--surf)}
+.rule-card.off{opacity:.55}
+.rule-card .rt{color:var(--tx);font-weight:600;line-height:1.45}
+.rule-card ul{margin:5px 0 0 0;padding-left:16px;color:var(--tx2);font-size:10.5px}
+.rule-card .ra{display:flex;gap:6px;margin-top:6px}
+.rule-card .ra .btn{padding:3px 8px;font-size:10px}
+.rule-tag{display:inline-block;font:700 8.5px var(--mono);padding:1px 5px;border-radius:8px;margin-right:4px}
+.rule-tag.hard{background:rgba(220,38,38,.12);color:var(--red)}
+.rule-tag.soft{background:rgba(245,158,11,.14);color:var(--amber)}
+.rule-msg{font-size:10.5px;color:var(--tx2);margin-top:6px;line-height:1.5}
+.rule-msg.warn{color:var(--amber)}
 /* ── Tombol hapus isian tanggal ── */
 .pf label{display:flex;align-items:center;gap:4px}
 .clr-btn{margin-left:auto;border:none;background:transparent;cursor:pointer;
@@ -687,9 +702,32 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
     <div class="sec-title">Bobot Penalti</div>
     <div id="wgt-list"></div>
     <div class="info-box" style="font-size:9.5px">
-      Bobot menentukan seberapa keras HSA menghindari tiap pelanggaran.
+      Bobot menentukan seberapa keras algoritma menghindari tiap pelanggaran.
       Hard constraint tetap diprioritaskan di atas soft constraint apa pun
       bobotnya (seleksi <strong>leksikografis</strong>).
+    </div>
+  </div>
+
+  <!-- Aturan tambahan (teks bebas, diterjemahkan Claude) -->
+  <div class="sec" id="rules-sec">
+    <div class="sec-title">
+      Aturan Tambahan
+      <span style="margin-left:auto;font-family:var(--mono);font-size:9px;color:var(--tx3)"
+            id="rules-count"></span>
+    </div>
+    <div id="rules-editor" style="display:none">
+      <textarea id="rule-text" class="rule-ta" rows="3" maxlength="2000"
+        placeholder="Tulis aturan dengan bahasa biasa, mis. &quot;Setiap personel maksimal 2 kali dinas malam dalam seminggu&quot;"></textarea>
+      <button class="btn btn-sm" id="rule-tr-btn" style="width:100%;margin-top:6px"
+              onclick="translateRule()">Terjemahkan dengan Claude</button>
+      <div id="rule-preview"></div>
+    </div>
+    <div id="rules-list"></div>
+    <div class="info-box" style="font-size:9.5px">
+      Aturan ditulis admin dengan <strong>bahasa bebas</strong>, diterjemahkan
+      <strong>sekali</strong> oleh Claude menjadi aturan terstruktur, lalu dicek
+      oleh sistem pada setiap proses optimasi (KMA dan algoritma lain).
+      Aturan aktif berlaku untuk semua pengguna.
     </div>
   </div>
 
@@ -699,10 +737,10 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
     <div class="fg">
       <label>Algoritma</label>
       <select id="algorithm" onchange="onAlgoChange()">
+        <option value="kma" selected>KMA - Komodo Mlipir Algorithm (utama)</option>
         <option value="hsa">HSA - Harmony Search Algorithm</option>
         <option value="ga">GA - Genetic Algorithm (klasik)</option>
         <option value="nsga2">NSGA-II - Multi-Objective GA</option>
-        <option value="kma">KMA - Komodo Mlipir Algorithm</option>
         <option value="vns">VNS - Variable Neighborhood Search</option>
       </select>
     </div>
@@ -862,7 +900,7 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
   <div class="tp active" id="tab-roster">
     <div class="empty" id="empty">
       <div class="e-title">Roster Belum Dibuat</div>
-      <div class="e-sub">Tambahkan personel, pilih kategori, atur parameter HSA,
+      <div class="e-sub">Tambahkan personel, pilih kategori, atur parameter algoritma,
         lalu klik <strong>Mulai Optimisasi</strong>.</div>
       <div id="logwrap" style="display:none;width:100%;max-width:560px">
         <div class="logbox" id="logbox"></div>
@@ -905,7 +943,7 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
   <!-- CONVERGENCE TAB -->
   <div class="tp" id="tab-convergence">
     <div class="cbox2">
-      <div class="ctitle">Kurva Konvergensi HSA</div>
+      <div class="ctitle">Kurva Konvergensi</div>
       <canvas id="conv-chart" height="280"></canvas>
     </div>
     <div id="iter-log"></div>
@@ -1028,6 +1066,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadAdminStatus();
   await loadSchema();
   await loadAlgorithms();
+  loadRules();
   setCat('high');
   loadDemo();
 });
@@ -1102,6 +1141,7 @@ function applyAdminState() {
     button.classList.toggle('active', S.admin);
     button.onclick = S.admin ? logoutAdmin : openAdminLogin;
   }
+  if (typeof renderRules === 'function') renderRules();
 }
 
 // ── CATEGORY ──────────────────────────────────────────
@@ -1961,6 +2001,8 @@ async function startOpt() {
   document.getElementById('tabs').style.display='none';
   const algoSel = document.getElementById('algorithm');
   const algoName = algoSel.options[algoSel.selectedIndex].textContent;
+  S.lastAlgoKey  = algoSel.value;
+  S.lastAlgoName = algoSel.value.toUpperCase();
   setStatus('run',`Memulai ${algoName}...`,0);
 
   const payload = {
@@ -2047,7 +2089,7 @@ function renderRoster(res) {
   document.getElementById('r-title').textContent=
     `Jadwal Dinas ATC — ${stats.category.toUpperCase()} Kategori`;
   document.getElementById('r-sub').textContent=
-    `${days} hari | ${stats.personnel_count} personel | HSA Fitness ${stats.fitness_pct}%`;
+    `${days} hari | ${stats.personnel_count} personel | ${S.lastAlgoName || 'KMA'} Fitness ${stats.fitness_pct}%`;
 
   const leg = document.getElementById('legend');
   leg.innerHTML='';
@@ -2371,9 +2413,10 @@ function renderViolations(res) {
   </div>` + kapasitasHint(res);
 
   const rows=(keys,isHard)=>keys.filter(k=>sum[k]).map(k=>{
-    const info=VDESC[k]||{label:k};
+    const custom=(res.custom_rules||{})[k];
+    const info=VDESC[k]||(custom?{label:custom.label}:{label:k});
     return `<div class="vi ${isHard?'vi-hard':'vi-soft'}">
-      <span class="vi-key">${k}</span>
+      <span class="vi-key">${custom?'aturan admin':k}</span>
       <span class="vi-desc">${info.label||k}</span>
       <span class="vi-val">${sum[k]}×</span></div>`;
   }).join('');
@@ -2483,6 +2526,122 @@ function addLog(msg,type='info') {
   box.appendChild(l); box.scrollTop=box.scrollHeight;
 }
 
+/* ══════════════════════════════════════════════════════
+   ATURAN TAMBAHAN (TEKS BEBAS)
+   Admin menulis aturan dengan bahasa biasa -> Claude menerjemahkan
+   menjadi aturan terstruktur -> admin konfirmasi -> disimpan di server.
+   ══════════════════════════════════════════════════════ */
+S.rules = []; S.rulePreview = null; S.translatorReady = false;
+
+async function loadRules() {
+  try {
+    const r = await fetch('/api/rules');
+    const d = await r.json();
+    S.rules = d.rules || [];
+    S.translatorReady = !!d.translator;
+  } catch(e) { S.rules = []; }
+  renderRules();
+}
+
+function ruleItemsHtml(rules) {
+  return '<ul>' + (rules||[]).map(x =>
+    `<li><span class="rule-tag ${x.kind}">${x.kind==='hard'?'WAJIB':'PREFERENSI'}</span>${esc(x.summary)}</li>`
+  ).join('') + '</ul>';
+}
+
+function renderRules() {
+  const ed = document.getElementById('rules-editor');
+  if (!ed) return;
+  ed.style.display = S.admin ? '' : 'none';
+  const active = S.rules.filter(r => r.active).length;
+  document.getElementById('rules-count').textContent =
+    S.rules.length ? `${active}/${S.rules.length} aktif` : '';
+
+  const list = document.getElementById('rules-list');
+  if (!S.rules.length) {
+    list.innerHTML = `<div class="rule-msg">Belum ada aturan tambahan.${S.admin ? '' : ' Login admin untuk menambah.'}</div>`;
+  } else {
+    list.innerHTML = S.rules.map(r => `
+      <div class="rule-card ${r.active ? '' : 'off'}">
+        <div class="rt">${esc(r.text)}</div>
+        ${ruleItemsHtml(r.rules)}
+        ${S.admin ? `<div class="ra">
+          <button class="btn btn-sm" onclick="toggleRule('${r.id}', ${!r.active})">${r.active ? 'Nonaktifkan' : 'Aktifkan'}</button>
+          <button class="btn btn-sm" onclick="deleteRule('${r.id}')">Hapus</button>
+        </div>` : (r.active ? '' : '<div class="rule-msg">Nonaktif</div>')}
+      </div>`).join('');
+  }
+
+  const pv = document.getElementById('rule-preview');
+  const p = S.rulePreview;
+  if (!p) { pv.innerHTML = ''; return; }
+  if (p.status === 'ok') {
+    pv.innerHTML = `<div class="rule-card">
+        <div class="rule-msg">${esc(p.message)}</div>
+        ${ruleItemsHtml(p.rules)}
+        <div class="ra">
+          <button class="btn btn-sm" onclick="saveRule()">Simpan &amp; Aktifkan</button>
+          <button class="btn btn-sm" onclick="S.rulePreview=null;renderRules()">Batal</button>
+        </div></div>`;
+  } else {
+    pv.innerHTML = `<div class="rule-card"><div class="rule-msg warn">
+        ${p.status === 'ambiguous' ? 'Aturan belum jelas' : 'Aturan belum bisa dipakai'}:
+        ${esc(p.message)}</div></div>`;
+  }
+}
+
+async function translateRule() {
+  const text = document.getElementById('rule-text').value.trim();
+  if (!text) { notify('Tulis aturannya dulu.', 'err'); return; }
+  const btn = document.getElementById('rule-tr-btn');
+  btn.disabled = true; btn.textContent = 'Menerjemahkan...';
+  try {
+    const r = await fetch('/api/rules/translate', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        text, category: S.cat,
+        shifts: S.shifts[S.cat] || [],
+        personnel: getPData().map(p => ({id: p.id, name: p.name})),
+      })
+    });
+    const d = await r.json();
+    if (!r.ok) { notify(d.error || 'Gagal menerjemahkan aturan.', 'err'); S.rulePreview = null; }
+    else { S.rulePreview = Object.assign({text}, d); }
+  } catch(e) { notify('Gagal menghubungi server.', 'err'); }
+  btn.disabled = false; btn.textContent = 'Terjemahkan dengan Claude';
+  renderRules();
+}
+
+async function saveRule() {
+  const p = S.rulePreview;
+  if (!p || p.status !== 'ok') return;
+  const r = await fetch('/api/rules', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({text: p.text, interpretation: p.message, rules: p.rules, active: true})
+  });
+  const d = await r.json();
+  if (!r.ok) { notify(d.error || 'Gagal menyimpan aturan.', 'err'); return; }
+  S.rulePreview = null;
+  document.getElementById('rule-text').value = '';
+  notify('Aturan disimpan dan aktif.', 'ok');
+  loadRules();
+}
+
+async function toggleRule(id, active) {
+  const r = await fetch('/api/rules/' + id, {
+    method: 'PATCH', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({active})
+  });
+  if (!r.ok) { const d = await r.json(); notify(d.error || 'Gagal mengubah aturan.', 'err'); }
+  loadRules();
+}
+
+async function deleteRule(id) {
+  const r = await fetch('/api/rules/' + id, {method: 'DELETE'});
+  if (!r.ok) { const d = await r.json(); notify(d.error || 'Gagal menghapus aturan.', 'err'); }
+  loadRules();
+}
+
 function notify(msg,type='inf') {
   const el=document.createElement('div');
   el.className=`notif n-${type}`; el.textContent=msg;
@@ -2502,7 +2661,7 @@ function exportCSV() {
   const csv=rows.map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
-  a.download=`roster_atc_hsa_${stats.category}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.download=`roster_atc_${S.lastAlgoKey || 'kma'}_${stats.category}_${new Date().toISOString().slice(0,10)}.csv`;
   a.click();
 }
 </script>
