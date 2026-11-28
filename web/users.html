@@ -79,8 +79,11 @@
     <div class="ui-field"><label>Email <span class="muted">(opsional, untuk lupa password)</span></label><input class="ui-input" id="mu-email" type="email"></div>
     <div class="ui-field"><label>Peran</label>
       <select class="ui-input" id="mu-role"><option value="user">Pengguna</option><option value="admin">Admin</option></select></div>
-    <div class="ui-field" id="mu-pw-f"><label>Password awal</label><input class="ui-input" id="mu-pw" type="text" autocomplete="off">
+    <div class="ui-field" id="mu-cur-f"><label>Password saat ini <span class="muted">(wajib bila mengganti password)</span></label>
+      <input class="ui-input" id="mu-cur" type="password" autocomplete="current-password"></div>
+    <div class="ui-field" id="mu-pw-f"><label id="mu-pw-l">Password awal</label><input class="ui-input" id="mu-pw" type="password" autocomplete="new-password">
       <span class="ui-hint">Minimal 8 karakter, kombinasi huruf dan angka.</span></div>
+    <div class="ui-field" id="mu-pw2-f"><label>Ulangi password</label><input class="ui-input" id="mu-pw2" type="password" autocomplete="new-password"></div>
     <div class="modal-actions">
       <button class="ui-btn ui-btn-ghost" onclick="closeM('m-user')">Batal</button>
       <button class="ui-btn ui-btn-primary" id="mu-save" onclick="saveUser()"><i data-icon="check"></i> Simpan</button>
@@ -140,6 +143,7 @@ function render() {
       <td style="font-size:13.5px">${fmt(u.last_login)}</td>
       <td><div class="row-actions">
         <button class="ui-btn ui-btn-ghost ui-btn-sm" onclick="openEdit('${u.id}')"><i data-icon="pencil" data-size="15"></i> Ubah</button>
+        <button class="ui-btn ui-btn-ghost ui-btn-sm" onclick="openEdit('${u.id}',true)"><i data-icon="lock" data-size="15"></i> Ganti password</button>
         <button class="ui-btn ui-btn-ghost ui-btn-sm" onclick="resetLink('${u.id}')"><i data-icon="key-round" data-size="15"></i> Link reset</button>
         ${u.id===U.me?'':`<button class="ui-btn ui-btn-ghost ui-btn-sm" onclick="toggleActive('${u.id}',${!u.active})">
           <i data-icon="${u.active?'user-x':'user-check'}" data-size="15"></i> ${u.active?'Nonaktifkan':'Aktifkan'}</button>
@@ -163,14 +167,17 @@ function openCreate() {
   editing = null;
   document.getElementById('mu-title').textContent = 'Tambah pengguna';
   document.getElementById('mu-sub').textContent = 'Pengguna masuk dengan username atau email beserta password ini.';
-  ['mu-name','mu-username','mu-email','mu-pw'].forEach(i => document.getElementById(i).value = '');
+  ['mu-name','mu-username','mu-email','mu-cur','mu-pw','mu-pw2'].forEach(i => document.getElementById(i).value = '');
+  document.getElementById('mu-cur-f').style.display = 'none';
+  document.getElementById('mu-pw-l').textContent = 'Password awal';
   document.getElementById('mu-role').value = 'user';
   document.getElementById('mu-username-f').style.display = '';
   document.getElementById('mu-pw-f').style.display = '';
+  document.getElementById('mu-pw2-f').style.display = '';
   document.getElementById('mu-err').hidden = true;
   openM('m-user');
 }
-function openEdit(id) {
+function openEdit(id, focusPassword) {
   const u = U.users.find(x => x.id === id); editing = u;
   document.getElementById('mu-title').textContent = 'Ubah pengguna';
   document.getElementById('mu-sub').textContent = 'Username: ' + u.username;
@@ -178,14 +185,27 @@ function openEdit(id) {
   document.getElementById('mu-email').value = u.email || '';
   document.getElementById('mu-role').value = u.role;
   document.getElementById('mu-username-f').style.display = 'none';
-  document.getElementById('mu-pw-f').style.display = 'none';
+  ['mu-cur','mu-pw','mu-pw2'].forEach(i => document.getElementById(i).value = '');
+  const self = u.id === U.me;
+  document.getElementById('mu-cur-f').style.display = self ? '' : 'none';
+  document.getElementById('mu-pw-f').style.display = '';
+  document.getElementById('mu-pw2-f').style.display = '';
+  document.getElementById('mu-pw-l').textContent = 'Password baru (kosongkan bila tidak diganti)';
   document.getElementById('mu-err').hidden = true;
   openM('m-user');
+  if (focusPassword) setTimeout(() => document.getElementById(self ? 'mu-cur' : 'mu-pw').focus(), 80);
 }
 async function saveUser() {
   const err = document.getElementById('mu-err'); err.hidden = true;
   const body = {name: document.getElementById('mu-name').value, email: document.getElementById('mu-email').value,
                 role: document.getElementById('mu-role').value};
+  const pw = document.getElementById('mu-pw').value;
+  if (pw !== document.getElementById('mu-pw2').value) {
+    err.querySelector('span').textContent = 'Ulangi password tidak sama.'; err.hidden = false; return; }
+  if (editing && pw) {
+    body.password = pw;
+    if (editing.id === U.me) body.current_password = document.getElementById('mu-cur').value;
+  }
   try {
     if (editing) await api('/api/users/' + editing.id, {method: 'PATCH', body: JSON.stringify(body)});
     else await api('/api/users', {method: 'POST', body: JSON.stringify(Object.assign(body, {

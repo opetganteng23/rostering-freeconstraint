@@ -15,6 +15,7 @@ from datetime import datetime, date
 import sys, os, traceback
 import functools
 import hmac
+from werkzeug.security import check_password_hash
 from typing import Dict, List, Any
 from dotenv import load_dotenv
 
@@ -379,6 +380,12 @@ def api_users_create():
 def api_users_update(uid):
     d = request.json or {}
     changes = {k: d.get(k) for k in ('name', 'email', 'role', 'active', 'password') if k in d}
+    me = current_user()
+    # Mengganti password sendiri wajib membuktikan password saat ini, agar sesi
+    # yang tertinggal terbuka tidak bisa dipakai mengambil alih akun.
+    if changes.get('password') and uid == me['id']:
+        if not check_password_hash(me['password_hash'], str(d.get('current_password') or '')):
+            return jsonify({'error': 'Password saat ini salah.'}), 400
     try:
         u = user_store.update(uid, current_user()['id'], **changes)
     except AccountError as e:
