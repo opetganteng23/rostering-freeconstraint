@@ -725,23 +725,152 @@ body.builtin-hidden:not(.is-admin) #cat-cbox{display:none}
 .pe .ra .btn{flex:1}
 .pat-msg{font-size:12px;margin-top:8px;color:var(--tx2);line-height:1.5}
 .pat-msg.warn{color:#b45309}
+
+/* ── Sidebar v2: kartu personel ringkas, bagian bisa dilipat ── */
+@media (min-width:1280px){ .main{grid-template-columns:400px 1fr} }
+.sec-title{display:flex;align-items:center}
+.pcard{padding:0;overflow:hidden}
+.pcard .ph{margin:0;padding:10px 12px;cursor:pointer;gap:10px;user-select:none}
+.pcard .ph:hover{background:var(--surf2)}
+.pcard .pav{width:30px;height:30px;font-size:11px}
+.pmeta{flex:1;min-width:0}
+.pcard .pnm{font-size:13.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.psum{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:3px}
+.psum .pid{font-size:11.5px;color:var(--tx3);margin-right:2px}
+.ptag{font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;line-height:1.5;white-space:nowrap}
+.ptag.c{background:#e8f3f6;color:var(--acc)}
+.ptag.i{background:#fff6e5;color:#b45309}
+.ptag.d{background:#efeafd;color:#6d28d9}
+.ptag.s{background:#fdecf0;color:#be123c}
+.ptag.none{background:transparent;color:var(--tx3);font-weight:500;padding-left:0}
+.pchev{color:var(--tx3);flex-shrink:0;transition:transform .2s}
+.pcard.open .pchev{transform:rotate(180deg)}
+.pcard .rm-btn{position:static;width:24px;height:24px;font-size:16px;border-radius:6px;flex-shrink:0}
+.pcard .pdet{display:none;padding:4px 12px 12px;gap:8px 10px;border-top:1px solid var(--bdr)}
+.pcard.open .pdet{display:grid}
+.pcard.open{border-color:#b9dbe3}
+.pcard .pf label{font-size:11.5px;margin:6px 0 3px}
+.pcard .pf input{font-size:13px;padding:6px 9px}
+#pers-list{gap:6px}
+.pinfo{font-family:var(--font);font-size:11.5px}
+.pfilter input,.pfilter select{font-size:13px;padding:7px 10px}
+.bulk-menu{margin-bottom:8px}
+.bulk-menu > summary{cursor:pointer;font-size:12px;color:var(--tx3);padding:2px 0;list-style:none}
+.bulk-menu > summary::-webkit-details-marker{display:none}
+.bulk-menu > summary::before{content:'▸ ';}
+.bulk-menu[open] > summary::before{content:'▾ ';}
+.bulk-menu > summary:hover{color:var(--acc)}
+.bulk-menu .bulk-row{margin:6px 0 0}
+.bulk-btn{font-size:12px;padding:6px 4px}
+.p-tools{display:grid;grid-template-columns:1fr auto auto;gap:6px;margin-top:6px}
+.p-tools select{font-size:13px;padding:7px 10px}
+.p-tools .btn{width:auto}
+.p-clear:hover{border-color:var(--red)!important;color:var(--red)!important}
+.info-box{font-size:12px;line-height:1.55}
+.fold-head{width:100%;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.fold-head .fold-chev{margin-left:6px;color:var(--tx3);transition:transform .2s}
+.sec.fold .fold-body{display:none}
+.sec.fold .fold-head{margin-bottom:0}
+.sec.fold .fold-chev{transform:rotate(-90deg)}
+
+/* ── Tata letak v3: navigasi kiri + satu bagian per halaman ── */
+.shell{display:block;min-height:100vh;position:static;z-index:auto}
+.app-main{min-height:100vh}
+.view[hidden]{display:none!important}
+.view{max-width:1080px;margin:0 auto;padding:28px 32px 64px}
+.view-wide{max-width:none;padding:0;display:flex;flex-direction:column;min-height:100vh}
+.view-wide .content{flex:1;overflow:visible}
+.v-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+.v-head h1{font-size:24px;font-weight:700;letter-spacing:-.02em;color:var(--tx);line-height:1.2}
+.v-head p{font-size:14px;color:var(--tx3);margin-top:4px;max-width:620px;line-height:1.5}
+.v-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.v-card{background:#fff;border:1px solid var(--bdr);border-radius:16px;overflow:hidden}
+.v-card > .sec:last-child,.v-card > .sec:only-child{border-bottom:none}
+.v-card .sec{padding:20px 22px}
+.v-grid{display:grid;gap:18px}
+.v-grid > .v-card{align-self:start}
+#view-pola .v-card{max-width:720px}
+#view-pola .pat-tabs{max-width:none}
+#view-aturan .v-grid{grid-template-columns:1fr 1fr}
+@media(max-width:1180px){ #view-aturan .v-grid{grid-template-columns:1fr}}
+#view-algoritma .v-card{max-width:820px}
+body:not(.is-admin) #view-aturan .v-grid{grid-template-columns:1fr;max-width:760px}
+
+/* Personel: kartu dalam grid */
+#view-personel #pers-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;align-items:start}
+#view-personel .pfilter{max-width:520px}
+.p-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.p-toolbar .pfilter{flex:1;min-width:240px;margin:0}
+.p-toolbar .btn{width:auto}
+#view-personel .p-tools{max-width:520px}
+.p-bottom{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.p-bottom .btn{width:auto;margin:0}
+.p-bottom .btn-add{flex:1;min-width:200px}
+.imp-box{border:1px dashed #b9dbe3;background:#f7fbfc;border-radius:12px;padding:14px 16px;margin-bottom:14px;font-size:13px;color:var(--tx2)}
+.imp-box[hidden]{display:none}
+.imp-box h3{font-size:14px;font-weight:650;color:var(--tx);margin-bottom:4px}
+.imp-box .imp-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.imp-box .btn{width:auto}
+.imp-box ul{margin:6px 0 0 18px;font-size:12.5px;line-height:1.6}
+.imp-msg{margin-top:10px;font-size:12.5px;line-height:1.5}
+.imp-msg.err{color:var(--red)} .imp-msg.ok{color:#047857}
+.imp-prev{margin-top:10px;max-height:240px;overflow:auto;border:1px solid var(--bdr);border-radius:10px;background:#fff}
+.imp-prev table{width:100%;border-collapse:collapse;font-size:12.5px}
+.imp-prev th,.imp-prev td{padding:6px 10px;border-bottom:1px solid var(--bdr);text-align:left;white-space:nowrap}
+.imp-prev th{background:var(--surf2);font-weight:600;position:sticky;top:0}
+
+/* Ringkasan di atas hasil roster */
+.sumbar{display:flex;flex-wrap:wrap;gap:10px;padding:16px 24px;background:#fff;border-bottom:1px solid var(--bdr)}
+.sum-item{display:flex;align-items:center;gap:10px;padding:8px 12px 8px 10px;border:1px solid var(--bdr);border-radius:12px;
+  text-decoration:none!important;color:var(--tx);min-width:0;transition:border-color .15s,background .15s}
+.sum-item:hover{border-color:#b9dbe3;background:#f7fbfc}
+.sum-item .ic{color:var(--acc);flex-shrink:0}
+.sum-item small{display:block;font-size:11.5px;color:var(--tx3);font-weight:500}
+.sum-item b{display:block;font-size:13.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+.sum-item.warn{border-color:#fcd99b;background:#fffaf0}
+.sum-item.warn b{color:#b45309}
+@media(max-width:900px){
+  .view{padding:18px 14px 48px}
+  .view-wide{min-height:calc(100vh - 56px)}
+  .sumbar{padding:12px 14px}
+  #view-personel #pers-list{grid-template-columns:1fr}
+}
+
+/* Laporan */
+.rep-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.rep-card{padding:22px;display:flex;flex-direction:column;gap:10px}
+.rep-card h3{font-size:17px;font-weight:650;color:var(--tx)}
+.rep-card p{font-size:13.5px;color:var(--tx2);line-height:1.55;flex:1}
+.rep-card .btn-run{margin-top:6px}
+.rep-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center}
+.rep-ic.ppt{background:#fef1e8;color:#c2410c}
+.rep-ic.xls{background:#e7f8f1;color:#047857}
+.rep-empty .sec{font-size:14px;color:var(--tx2)}
+.rep-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.rep-kpi{background:var(--surf2);border-radius:12px;padding:10px 12px}
+.rep-kpi small{display:block;font-size:11.5px;color:var(--tx3);font-weight:550}
+.rep-kpi b{font-size:18px;font-weight:700;color:var(--tx)}
+.rep-kpi.bad b{color:var(--red)} .rep-kpi.good b{color:#047857}
+.rep-notes{margin:0 0 0 18px;font-size:13.5px;line-height:1.7;color:var(--tx2)}
+@media(max-width:760px){.rep-grid{grid-template-columns:1fr}}
 </style>
 </head>
-<body data-auth="user">
+<body data-auth="user" class="with-nav">
 <div class="shell">
 
-<!-- HEADER -->
-{% set active = 'roster' %}
-{% include 'partials/topbar.html' %}
+{% set active = 'roster' %}{% set run_btn = True %}
+{% include 'partials/appnav.html' %}
+<div class="app-main">
 
-<div class="main">
+<!-- ════ POLA KERJA & PERIODE ════ -->
+<section class="view" id="view-pola" hidden>
+  <div class="v-head">
+    <div><h1>Pola kerja &amp; periode</h1><p>Pilih pola shift yang dipakai dan bulan yang akan disusun.</p></div>
+  </div>
 
-<!-- ════ SIDEBAR ════ -->
-<aside class="sidebar">
-
+  <div class="v-card">
   <!-- Pola kerja -->
   <div class="sec">
-    <div class="sec-title"><span class="step-n">1</span> Pola kerja &amp; periode</div>
     <label class="sub-l">Pola kerja</label>
     <div class="pat-tabs" id="pat-tabs"></div>
     <div class="pat-desc" id="pat-desc"></div>
@@ -779,52 +908,100 @@ body.builtin-hidden:not(.is-admin) #cat-cbox{display:none}
     </div>
   </div>
 
-  <!-- Personel -->
-  <div class="sec" style="flex:1">
-    <div class="sec-title">
-      <span class="step-n">2</span> Personel
+  </div>
+</section>
+
+<!-- ════ PERSONEL ════ -->
+<section class="view" id="view-personel" hidden>
+  <div class="v-head">
+    <div><h1>Personel</h1><p>Daftar orang yang dijadwalkan beserta tanggal cuti, izin, diklat, dan sakit.</p></div>
+    <div class="v-actions">
       <span class="count-pill" id="pcount">0 orang</span>
     </div>
-    <div class="pfilter">
-      <input type="search" id="p-search" placeholder="Cari nama / ID…"
-             oninput="applyPFilter()">
-      <!-- Filter tim hanya muncul bila personel berasal dari lebih dari satu tim. -->
-      <select id="p-sector" onchange="applyPFilter()" style="display:none">
-        <option value="">Semua tim</option>
-      </select>
-      <select id="p-limit" onchange="applyPFilter()">
-        <option value="5">5</option>
-        <option value="10" selected>10</option>
-        <option value="15">15</option>
-        <option value="0">Semua</option>
-      </select>
+  </div>
+
+  <div class="v-card">
+  <!-- Personel -->
+  <div class="sec">
+    <!-- Impor dari Excel / CSV -->
+    <div class="imp-box" id="imp-box" hidden>
+      <h3>Impor personel dari Excel</h3>
+      Gunakan template agar kolomnya sesuai. Kolom: <b>ID</b>, <b>Nama</b>, <b>Tim</b> (opsional),
+      <b>Cuti</b>, <b>Izin</b>, <b>Diklat</b>, <b>Sakit</b>. Tanggal ditulis seperti <code>5,6,7</code> atau <code>5-7</code>.
+      <div class="imp-row">
+        <button class="btn btn-sm" onclick="downloadPTemplate()"><i data-icon="download" data-size="15"></i> Unduh template</button>
+        <button class="btn btn-sm" onclick="document.getElementById('imp-file').click()"><i data-icon="upload" data-size="15"></i> Pilih file (.xlsx / .csv)</button>
+        <input type="file" id="imp-file" accept=".xlsx,.xls,.csv" hidden onchange="readPFile(this)">
+        <input type="file" id="p-file" accept=".json,application/json" hidden onchange="importDataset(this)">
+        <button class="btn btn-sm" onclick="document.getElementById('p-file').click()"><i data-icon="file-text" data-size="15"></i> Impor dataset (.json)</button>
+      </div>
+      <div id="imp-msg" class="imp-msg"></div>
+      <div id="imp-prev"></div>
+    </div>
+
+    <div class="p-toolbar">
+      <div class="pfilter">
+        <input type="search" id="p-search" placeholder="Cari nama / ID…"
+               oninput="applyPFilter()">
+        <!-- Filter tim hanya muncul bila personel berasal dari lebih dari satu tim. -->
+        <select id="p-sector" onchange="applyPFilter()" style="display:none">
+          <option value="">Semua tim</option>
+        </select>
+        <select id="p-limit" onchange="applyPFilter()" title="Jumlah yang ditampilkan">
+          <option value="12">12</option>
+          <option value="24" selected>24</option>
+          <option value="48">48</option>
+          <option value="0">Semua</option>
+        </select>
+      </div>
+      <button class="btn btn-sm" onclick="toggleImport()"><i data-icon="file-spreadsheet" data-size="15"></i> Impor Excel</button>
+      <button class="btn btn-sm" onclick="exportPExcel()"><i data-icon="download" data-size="15"></i> Ekspor</button>
     </div>
     <!-- Hapus massal berlaku untuk seluruh personel agar status lama yang
          tidak sedang terlihat tidak ikut terkirim ke server. -->
+    <details class="bulk-menu">
+      <summary>Kosongkan tanggal untuk semua personel</summary>
     <div class="bulk-row">
       <button class="bulk-btn" onclick="clearAllField('.pl','Cuti')">Hapus Cuti</button>
       <button class="bulk-btn" onclick="clearAllField('.ppm','Izin')">Hapus Izin</button>
       <button class="bulk-btn" onclick="clearAllField('.pt','Diklat')">Hapus Diklat</button>
       <button class="bulk-btn" onclick="clearAllField('.psk','Sakit')">Hapus Sakit</button>
     </div>
-    <input type="file" id="p-file" accept=".json,application/json" hidden onchange="importDataset(this)">
-    <button class="btn btn-sm" style="width:100%;margin-bottom:6px"
-            onclick="document.getElementById('p-file').click()"><i data-icon="file-text" data-size="14"></i> Impor dataset (.json)</button>
+    </details>
     <div class="pinfo" id="p-info"></div>
     <div id="pers-list"></div>
-    <button class="btn btn-sm" id="p-more" style="width:100%;margin-top:6px;display:none"
+    <button class="btn btn-sm" id="p-more" style="width:100%;margin-top:10px;display:none"
             onclick="showMoreP()">Tampilkan lebih banyak</button>
-    <button class="btn btn-add" onclick="addP()"><i data-icon="plus" data-size="15"></i> Tambah personel</button>
-    <div style="display:flex;gap:6px;margin-top:6px">
-      <button class="btn btn-sm" style="flex:1" onclick="loadDemo()"><i data-icon="refresh-cw" data-size="14"></i> Data demo</button>
-      <button class="btn btn-sm" style="flex:1" onclick="clearP()"><i data-icon="trash-2" data-size="14"></i> Hapus semua</button>
+    <div class="p-bottom">
+      <button class="btn btn-add" onclick="addP({}, true)"><i data-icon="plus" data-size="15"></i> Tambah personel</button>
+      <select id="demo-size" title="Jumlah personel data demo" aria-label="Jumlah personel data demo" style="width:auto">
+        <option value="0">Demo otomatis</option>
+        <option value="50">Demo 50 orang</option>
+        <option value="60">Demo 60 orang</option>
+        <option value="70">Demo 70 orang</option>
+        <option value="80" selected>Demo 80 orang</option>
+        <option value="100">Demo 100 orang</option>
+      </select>
+      <button class="btn btn-sm" onclick="loadDemo()"><i data-icon="refresh-cw" data-size="14"></i> Isi data demo</button>
+      <button class="btn btn-sm p-clear" onclick="clearP()"><i data-icon="trash-2" data-size="14"></i> Hapus semua</button>
     </div>
   </div>
 
+  </div>
+</section>
+
+<!-- ════ ATURAN ════ -->
+<section class="view" id="view-aturan" hidden>
+  <div class="v-head">
+    <div><h1>Aturan</h1><p>Aturan tambahan yang ditulis dengan kalimat biasa, dan aturan bawaan sistem.</p></div>
+  </div>
+
+  <div class="v-grid">
+  <div class="v-card">
   <!-- Aturan tambahan free text -->
   <div class="sec" id="rules-sec">
     <div class="sec-title">
-      <span class="step-n">3</span> Aturan tambahan free text
+      <i data-icon="wand-sparkles" data-size="16"></i> Aturan tambahan (kalimat biasa)
       <span class="count-pill" id="rules-count"></span>
     </div>
     <div id="rules-editor" style="display:none">
@@ -835,19 +1012,24 @@ body.builtin-hidden:not(.is-admin) #cat-cbox{display:none}
       <div id="rule-preview"></div>
     </div>
     <div id="rules-list"></div>
-    <div class="info-box" style="font-size:9.5px">
+    <div class="info-box">
       Admin menulis aturan dengan <strong>kalimat biasa</strong>, lalu menekan
       <strong>Proses aturan</strong>. Setelah dicek dan disimpan, aturan aktif
       berlaku untuk semua pengguna di setiap penyusunan roster.
     </div>
   </div>
 
+  </div>
+  <div class="v-card admin-only">
   <!-- Aturan bawaan: admin dapat menonaktifkan / menyembunyikan -->
   <div class="sec admin-only" id="builtin-sec">
-    <div class="sec-title">
+    <button type="button" class="sec-title fold-head" onclick="this.parentElement.classList.toggle('fold')"
+            aria-label="Buka atau tutup aturan bawaan">
       <i data-icon="list-checks" data-size="16"></i> Aturan bawaan
       <span class="count-pill" id="builtin-count"></span>
-    </div>
+      <i data-icon="chevron-down" data-size="16" class="fold-chev"></i>
+    </button>
+    <div class="fold-body">
     <label class="bi-opt">
       <span><b>Sembunyikan dari pengguna</b><small>Pengguna hanya melihat aturan tambahan free text</small></span>
       <span class="ui-switch"><input type="checkbox" id="bi-hidden" onchange="saveBuiltin({hidden:this.checked})"><span></span></span>
@@ -857,16 +1039,25 @@ body.builtin-hidden:not(.is-admin) #cat-cbox{display:none}
       <button class="btn btn-sm" style="flex:1" onclick="setAllBuiltin(false)"><i data-icon="toggle-left" data-size="15"></i> Nonaktifkan semua</button>
     </div>
     <div id="builtin-list"></div>
-    <div class="info-box" style="font-size:9.5px">
+    <div class="info-box">
       Aturan yang dinonaktifkan tidak lagi dihitung sebagai pelanggaran oleh algoritma
       mana pun. Gunakan aturan tambahan free text untuk menggantinya bila perlu.
     </div>
+    </div>
   </div>
 
-  <details class="adv admin-only">
-    <summary><i data-icon="settings" data-size="16"></i> Pengaturan lanjutan
-      <span class="adv-sub">Nilai aturan dan bobot</span>
-      <i data-icon="chevron-down" data-size="16" class="adv-chev"></i></summary>
+  </div>
+  </div>
+</section>
+
+<!-- ════ ALGORITMA & BOBOT (admin) ════ -->
+<section class="view admin-only" id="view-algoritma" hidden>
+  <div class="v-head">
+    <div><h1>Algoritma &amp; bobot</h1><p>Nilai aturan, bobot penalti, dan parameter algoritma. Khusus admin.</p></div>
+  </div>
+
+  <div class="v-grid">
+  <div class="v-card">
   <!-- Constraint (editable dari web) -->
   <div class="sec admin-config">
     <div class="sec-title">
@@ -879,7 +1070,7 @@ body.builtin-hidden:not(.is-admin) #cat-cbox{display:none}
       <button class="btn btn-sm" style="flex:1" onclick="toggleAllGroups()"><i data-icon="layers" data-size="15"></i> Buka/tutup semua</button>
     </div>
     <div id="cst-list"></div>
-    <div class="info-box" style="font-size:9.5px">
+    <div class="info-box">
       Angka di atas mengikuti pola kerja yang dipilih dan hanya berlaku untuk
       penyusunan kali ini. Untuk mengubah pola secara permanen, pakai Kelola pola kerja.
     </div>
@@ -889,18 +1080,17 @@ body.builtin-hidden:not(.is-admin) #cat-cbox{display:none}
   <div class="sec admin-config">
     <div class="sec-title"><i data-icon="scale" data-size="16"></i> Bobot penalti</div>
     <div id="wgt-list"></div>
-    <div class="info-box" style="font-size:9.5px">
+    <div class="info-box">
       Bobot menentukan seberapa keras algoritma menghindari tiap pelanggaran.
       Hard constraint tetap diprioritaskan di atas soft constraint apa pun
       bobotnya (seleksi <strong>leksikografis</strong>).
     </div>
   </div>
 
-  </details>
 
   <!-- Pemilihan Algoritma -->
   <div class="sec admin-config">
-    <div class="sec-title"><span class="step-n">4</span> Algoritma</div>
+    <div class="sec-title"><i data-icon="cpu" data-size="16"></i> Algoritma</div>
     <div class="fg">
       <label>Algoritma</label>
       <select id="algorithm" onchange="onAlgoChange()">
@@ -1014,34 +1204,51 @@ body.builtin-hidden:not(.is-admin) #cat-cbox{display:none}
     </div>
   </div>
 
-  <!-- Dataset demo -->
-  <div class="sec">
-    <div class="sec-title"><i data-icon="file-text" data-size="16"></i> Data demo</div>
-    <div class="fg">
-      <label>Jumlah personel</label>
-      <select id="demo-size" onchange="loadDemo()">
-        <option value="0">Otomatis (sesuai staffing)</option>
-        <option value="50">50 personel</option>
-        <option value="60">60 personel</option>
-        <option value="70">70 personel</option>
-        <option value="80" selected>80 personel</option>
-        <option value="100">100 personel</option>
-      </select>
-    </div>
-    <div style="font-size:10px;color:var(--tx3);margin-top:6px;line-height:1.5">
-      Makin banyak personel, makin kecil kekurangan staffing
-      (<code>understaffed</code>).
+
+  </div>
+  </div>
+</section>
+
+<!-- ════ LAPORAN ════ -->
+<section class="view" id="view-laporan" hidden>
+  <div class="v-head">
+    <div><h1>Laporan</h1><p>Unduh hasil roster sebagai executive summary PowerPoint untuk pimpinan, atau Excel berisi jadwal lengkap per orang.</p></div>
+  </div>
+  <div class="rep-empty v-card" id="rep-empty">
+    <div class="sec">
+      <b>Belum ada roster.</b> Susun roster dulu, laporan akan tersedia di sini.
+      <div style="margin-top:12px"><button class="btn btn-sm" style="width:auto" onclick="runFromNav()"><i data-icon="play" data-size="15"></i> Susun roster sekarang</button></div>
     </div>
   </div>
-
-  <!-- Run -->
-  <div class="sec">
-    <button class="btn btn-run" id="run-btn" onclick="startOpt()">
-      <i data-icon="play" data-size="18"></i> Susun roster
-    </button>
+  <div id="rep-body" hidden>
+    <div class="rep-grid">
+      <div class="v-card rep-card">
+        <div class="rep-ic ppt"><i data-icon="presentation" data-size="22"></i></div>
+        <h3>Executive summary</h3>
+        <p>PowerPoint 9 slide: ringkasan, cakupan harian, distribusi shift, beban kerja, kepatuhan aturan, ketidakhadiran, dan tindak lanjut. Grafiknya bisa diedit.</p>
+        <button class="btn btn-run" id="rep-ppt" onclick="downloadReport('pptx', this)"><i data-icon="download" data-size="17"></i> Unduh .pptx</button>
+      </div>
+      <div class="v-card rep-card">
+        <div class="rep-ic xls"><i data-icon="file-spreadsheet" data-size="22"></i></div>
+        <h3>Laporan Excel</h3>
+        <p>Sheet Ringkasan, Roster berwarna per tanggal, Staffing harian, Statistik personel, dan Pelanggaran. Siap dicetak atau diolah lagi.</p>
+        <button class="btn btn-run" id="rep-xls" onclick="downloadReport('xlsx', this)"><i data-icon="download" data-size="17"></i> Unduh .xlsx</button>
+      </div>
+    </div>
+    <div class="v-card" style="margin-top:18px">
+      <div class="sec">
+        <div class="sec-title"><i data-icon="list-checks" data-size="16"></i> Poin utama roster ini</div>
+        <div class="rep-kpis" id="rep-kpis"></div>
+        <ul class="rep-notes" id="rep-notes"></ul>
+      </div>
+    </div>
   </div>
+</section>
 
-</aside>
+<!-- ════ HASIL ROSTER & PERBANDINGAN ════ -->
+<section class="view view-wide" id="view-roster">
+  <div class="sumbar" id="sumbar"></div>
+
 
 <!-- ════ CONTENT ════ -->
 <main class="content">
@@ -1067,7 +1274,7 @@ body.builtin-hidden:not(.is-admin) #cat-cbox{display:none}
   <div class="tp active" id="tab-roster">
     <div class="empty" id="empty">
       <div class="e-title">Roster belum dibuat</div>
-      <div class="e-sub">Pilih pola kerja, tambahkan personel, atur parameter algoritma,
+      <div class="e-sub">Atur pola kerja, personel, dan aturan lewat menu di kiri,
         lalu klik <strong>Susun roster</strong>.</div>
       <div id="logwrap" style="display:none;width:100%;max-width:560px">
         <div class="logbox" id="logbox"></div>
@@ -1175,10 +1382,12 @@ body.builtin-hidden:not(.is-admin) #cat-cbox{display:none}
   </div>
 
 </main>
-</div><!-- .main -->
+</section>
+</div><!-- .app-main -->
 </div><!-- .shell -->
 
 
+<script src="{{ url_for('static', filename='js/report.js') }}"></script>
 <script>
 // ── STATE ─────────────────────────────────────────────
 const RUN_LABEL = Icons.svg('play', 18) + ' Susun roster';
@@ -1216,9 +1425,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadPatterns();
   loadDemo();
   // Navigasi atas: Penjadwalan / Perbandingan berpindah mode tanpa memuat ulang
-  document.getElementById('nav-roster')?.addEventListener('click', e => { e.preventDefault(); setMode('roster'); });
-  document.getElementById('nav-compare')?.addEventListener('click', e => { e.preventDefault(); setMode('compare'); });
-  if (location.hash === '#perbandingan' && S.admin) setMode('compare');
+  window.addEventListener('hashchange', route);
+  ['days', 'month'].forEach(id => document.getElementById(id)?.addEventListener('change', updateSummary));
+  route();
+  updateSummary();
 });
 
 async function loadAdminStatus() {
@@ -1903,7 +2113,7 @@ function toggleAllGroups() {
 }
 
 // ── PERSONNEL ─────────────────────────────────────────
-function addP(d={}) {
+function addP(d={}, open=false) {
   pCtr++;
   const id   = d.id   || `P${String(pCtr).padStart(2,'0')}`;
   const name = d.name || '';
@@ -1912,46 +2122,81 @@ function addP(d={}) {
   const card = document.createElement('div');
   card.className = 'pcard'; card.dataset.pid = id;
   card.innerHTML = `
-    <button class="rm-btn" onclick="this.closest('.pcard').remove();updPC()">×</button>
-    <div class="ph">
+    <div class="ph" onclick="togglePCard(this,event)">
       <div class="pav">${ini}</div>
-      <div><div class="pnm">${name||'Personel Baru'}</div><div class="pid">${id}</div></div>
+      <div class="pmeta"><div class="pnm">${esc(name)||'Personel Baru'}</div>
+        <div class="psum"></div></div>
+      <button class="rm-btn" title="Hapus personel" onclick="event.stopPropagation();this.closest('.pcard').remove();updPC()">×</button>
+      <i data-icon="chevron-down" data-size="16" class="pchev"></i>
     </div>
     <div class="pdet">
       <div class="pf" style="grid-column:1/-1">
         <label>Nama</label>
-        <input class="pn" type="text" value="${name}" placeholder="Nama lengkap"
+        <input class="pn" type="text" value="${esc(name)}" placeholder="Nama lengkap"
           oninput="this.closest('.pcard').querySelector('.pnm').textContent=this.value||'Personel Baru';applyPFilter()">
       </div>
-      <div class="pf"><label>ID</label><input class="pi" type="text" value="${id}"></div>
+      <div class="pf"><label>ID</label><input class="pi" type="text" value="${esc(id)}" oninput="pSummary(this.closest('.pcard'))"></div>
       <input type="hidden" class="psec" value="${esc(sec)}">
       <div class="pf"><label>Cuti (tgl) · min ${minLeave()} hari
         <button class="clr-btn" title="Hapus semua cuti personel ini"
                 onclick="clearField(this,'.pl')">&times;</button></label>
         <input class="pl" type="text" value="${(d.leave_days||[]).join(',')}"
-               placeholder="5,6,7" oninput="syncClearBtns(this)">
+               placeholder="5,6,7" oninput="syncClearBtns(this);pSummary(this.closest('.pcard'))">
       </div>
       <div class="pf"><label>Izin (tgl) · min ${minPermit()} hari
         <button class="clr-btn" title="Hapus semua izin personel ini"
                 onclick="clearField(this,'.ppm')">&times;</button></label>
         <input class="ppm" type="text" value="${(d.permit_days||[]).join(',')}"
-               placeholder="15" oninput="syncClearBtns(this)">
+               placeholder="15" oninput="syncClearBtns(this);pSummary(this.closest('.pcard'))">
       </div>
       <div class="pf"><label>Diklat (tgl)
         <button class="clr-btn" title="Hapus semua diklat personel ini"
                 onclick="clearField(this,'.pt')">&times;</button></label>
         <input class="pt" type="text" value="${(d.training_days||[]).join(',')}"
-               placeholder="20,21" oninput="syncClearBtns(this)">
+               placeholder="20,21" oninput="syncClearBtns(this);pSummary(this.closest('.pcard'))">
       </div>
       <div class="pf"><label>Sakit (tgl)
         <button class="clr-btn" title="Hapus semua sakit personel ini"
                 onclick="clearField(this,'.psk')">&times;</button></label>
         <input class="psk" type="text" value="${(d.sick_days||[]).join(',')}"
-               placeholder="" oninput="syncClearBtns(this)">
+               placeholder="" oninput="syncClearBtns(this);pSummary(this.closest('.pcard'))">
       </div>
     </div>`;
-  document.getElementById('pers-list').appendChild(card);
+  const list = document.getElementById('pers-list');
+  if (open) { card.classList.add('open'); list.prepend(card); }
+  else list.appendChild(card);
+  if (window.Icons) Icons.render(card);
+  pSummary(card);
   updPC();
+}
+
+/* Kartu personel ringkas: satu baris berisi nama, ID dan ringkasan
+   tanggal. Isian lengkap muncul saat kartu dibuka. */
+function togglePCard(head, ev) {
+  if (ev && ev.target.closest('input,button')) return;
+  head.closest('.pcard').classList.toggle('open');
+}
+function pRange(v) {
+  const d = nums({value: v}).sort((a, b) => a - b);
+  const out = [];
+  for (let i = 0; i < d.length; i++) {
+    let j = i;
+    while (j + 1 < d.length && d[j + 1] === d[j] + 1) j++;
+    out.push(j > i ? `${d[i]}-${d[j]}` : `${d[i]}`);
+    i = j;
+  }
+  return out.join(', ');
+}
+function pSummary(card) {
+  const el = card.querySelector('.psum');
+  if (!el) return;
+  const id = esc(card.querySelector('.pi')?.value || '');
+  const tags = [['.pl', 'Cuti', 'c'], ['.ppm', 'Izin', 'i'], ['.pt', 'Diklat', 'd'], ['.psk', 'Sakit', 's']]
+    .map(([sel, lbl, k]) => {
+      const r = pRange(card.querySelector(sel)?.value || '');
+      return r ? `<span class="ptag ${k}">${lbl} ${esc(r)}</span>` : '';
+    }).join('');
+  el.innerHTML = `<span class="pid">${id}</span>` + (tags || '<span class="ptag none">Tersedia penuh</span>');
 }
 
 function clearP() {
@@ -1962,6 +2207,7 @@ function clearP() {
 function updPC() {
   document.getElementById('pcount').textContent =
     document.querySelectorAll('.pcard').length + ' orang';
+  updateSummary();
   applyPFilter();
   syncClearBtns();
 }
@@ -2050,6 +2296,7 @@ function clearField(btn, sel) {
   if (!inp || !inp.value.trim()) return;
   inp.value = '';
   syncClearBtns(inp);
+  pSummary(card);
 }
 
 /*
@@ -2068,7 +2315,7 @@ function clearAllField(sel, nama) {
   if (!confirm(`Hapus seluruh data ${nama} pada ${terisi.length} personel?\n\n`
              + `Tindakan ini tidak bisa dibatalkan.`)) return;
 
-  terisi.forEach(c => { const i = c.querySelector(sel); if (i) i.value = ''; });
+  terisi.forEach(c => { const i = c.querySelector(sel); if (i) i.value = ''; pSummary(c); });
   syncClearBtns();
   notify(`Data ${nama} dihapus dari ${terisi.length} personel`, 'ok');
 }
@@ -2291,6 +2538,7 @@ function renderAll(res) {
   document.getElementById('empty').style.display='none';
   document.getElementById('roster-wrap').style.display='block';
   renderRoster(res); renderStats(res); renderBalance(res);
+  updateSummary();
   renderConvergence(res); renderViolations(res); renderPersonnel(res);
   showTab('roster');
 }
@@ -2707,6 +2955,173 @@ function renderPersonnel(res) {
   </tr>`).join('');
 }
 
+
+/* ══════════════════════════════════════════════════════
+   NAVIGASI BAGIAN (sidebar kiri) + RINGKASAN
+   Setiap bagian punya halaman sendiri: #pola, #personel, #aturan,
+   #algoritma, #roster, #laporan, #perbandingan.
+   ══════════════════════════════════════════════════════ */
+const VIEWS = ['roster', 'pola', 'personel', 'aturan', 'algoritma', 'laporan'];
+function curHash() { return (location.hash || '').slice(1) || 'roster'; }
+function markNav() {
+  const h = curHash();
+  document.querySelectorAll('.app-nav a[data-view]').forEach(a =>
+    a.classList.toggle('active', a.dataset.view === h || (a.dataset.view === 'roster' && !VIEWS.concat('perbandingan').includes(h))));
+}
+function route() {
+  let h = curHash();
+  if ((h === 'algoritma' || h === 'perbandingan') && !S.admin) { history.replaceState(null, '', '#roster'); h = 'roster'; }
+  let view = h === 'perbandingan' ? 'roster' : (VIEWS.includes(h) ? h : 'roster');
+  document.querySelectorAll('.view').forEach(v => { v.hidden = v.id !== 'view-' + view; });
+  markNav();
+  if (view === 'roster') setMode(h === 'perbandingan' ? 'compare' : 'roster');
+  if (view === 'laporan') renderReportView();
+  document.body.classList.remove('nav-open');
+  window.scrollTo(0, 0);
+}
+function runFromNav() {
+  if (curHash() !== 'roster') location.hash = '#roster';
+  startOpt();
+}
+
+let _sumT = null;
+function updateSummary() {
+  clearTimeout(_sumT);
+  _sumT = setTimeout(_updateSummary, 30);
+}
+function _updateSummary() {
+  const pat = (typeof curPattern === 'function' && curPattern()) || {};
+  const n = document.querySelectorAll('.pcard').length;
+  const days = document.getElementById('days')?.value || '';
+  const mv = document.getElementById('month')?.value || '';
+  const [yy, mm] = mv.split('-');
+  const BL = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  const per = mm ? `${days} hari · ${BL[+mm - 1]} ${yy}` : `${days} hari`;
+  const rules = (S.rules || []).filter(r => r.active).length;
+  const minN = parseInt(document.getElementById('min-n')?.textContent || '0') || 0;
+  const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+  set('an-pola', pat.name ? (pat.shifts || []).length + ' shift' : '');
+  set('an-personel', n ? String(n) : '');
+  set('an-aturan', rules ? rules + ' tambahan' : '');
+  set('an-roster', S.result ? S.result.stats.fitness_pct + '%' : '');
+  const bar = document.getElementById('sumbar');
+  if (!bar) return;
+  const item = (href, ic, lbl, val, warn) =>
+    `<a class="sum-item${warn ? ' warn' : ''}" href="${href}">${Icons.svg(ic, 18)}<span><small>${lbl}</small><b>${esc(val)}</b></span></a>`;
+  bar.innerHTML =
+    item('#pola', 'clock', 'Pola kerja', pat.name || '-') +
+    item('#pola', 'calendar-days', 'Periode', per) +
+    item('#personel', 'users', 'Personel', n ? `${n} orang${minN && n < minN ? ` (butuh ${minN})` : ''}` : 'Belum ada', !n || (minN && n < minN)) +
+    item('#aturan', 'list-checks', 'Aturan tambahan', rules ? `${rules} aktif` : 'Tidak ada') +
+    (S.result ? item('#laporan', 'file-text', 'Laporan', 'Unduh PPT / Excel') : '');
+}
+
+/* ── Laporan ─────────────────────────────────────────── */
+function reportCtx() {
+  const colors = {};
+  (S.result?.shifts || []).forEach(sh => {
+    colors[sh.id] = SCOL[sh.id];
+  });
+  return {colors, vdesc: VDESC, user: window.Session?.user?.name || window.Session?.user?.username || ''};
+}
+function renderReportView() {
+  const has = !!S.result;
+  document.getElementById('rep-empty').hidden = has;
+  document.getElementById('rep-body').hidden = !has;
+  if (!has) return;
+  const A = RosterReport.analyze(S.result, {vdesc: VDESC});
+  const st = S.result.stats;
+  const k = (lbl, val, cls) => `<div class="rep-kpi ${cls || ''}"><small>${lbl}</small><b>${val}</b></div>`;
+  document.getElementById('rep-kpis').innerHTML =
+    k('Personel', st.personnel_count) +
+    k('Slot sesuai target', A.coverage.toFixed(1) + '%', A.coverage >= 95 ? 'good' : 'bad') +
+    k('Pelanggaran wajib', st.hard_violations, st.hard_violations ? 'bad' : 'good') +
+    k('Pelanggaran preferensi', st.soft_violations) +
+    k('Rata-rata jam kerja', A.hours.mean.toFixed(1) + ' jam') +
+    k('Skor kualitas', st.fitness_pct + '%');
+  document.getElementById('rep-notes').innerHTML = A.notes.map(n => `<li>${esc(n)}</li>`).join('');
+}
+async function downloadReport(kind, btn) {
+  if (!S.result) { notify('Susun roster dulu.', 'err'); return; }
+  const old = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = Icons.svg('refresh-cw', 17) + ' Menyiapkan...';
+  try {
+    await RosterReport[kind](S.result, reportCtx());
+    notify(kind === 'pptx' ? 'Executive summary diunduh.' : 'Laporan Excel diunduh.', 'ok');
+  } catch (e) {
+    console.error(e);
+    notify('Gagal membuat laporan: ' + e.message, 'err');
+  } finally { btn.disabled = false; btn.innerHTML = old; }
+}
+
+/* ── Impor / ekspor personel (Excel / CSV) ─────────────── */
+let _imp = null;
+function toggleImport() {
+  const b = document.getElementById('imp-box');
+  b.hidden = !b.hidden;
+  if (!b.hidden) b.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+}
+async function downloadPTemplate() {
+  try { await RosterReport.personnelTemplate(); }
+  catch (e) { notify('Gagal membuat template: ' + e.message, 'err'); }
+}
+async function exportPExcel() {
+  const people = getPData();
+  if (!people.length) { notify('Belum ada personel untuk diekspor.', 'inf'); return; }
+  try { await RosterReport.personnelExport(people, document.getElementById('month').value); }
+  catch (e) { notify('Gagal ekspor: ' + e.message, 'err'); }
+}
+async function readPFile(inp) {
+  const f = inp.files && inp.files[0];
+  inp.value = '';
+  if (!f) return;
+  const msg = document.getElementById('imp-msg'), prev = document.getElementById('imp-prev');
+  msg.className = 'imp-msg'; msg.textContent = 'Membaca ' + f.name + '...'; prev.innerHTML = '';
+  const maxDay = parseInt(document.getElementById('days').value) || 31;
+  let r;
+  try { r = await RosterReport.readPersonnel(f, maxDay); }
+  catch (e) { r = {error: 'File tidak bisa dibaca: ' + e.message}; }
+  if (r.error) { msg.className = 'imp-msg err'; msg.textContent = r.error; _imp = null; return; }
+  _imp = r.people;
+  const fmt = a => (a || []).length ? pRange(a.join(',')) : '';
+  msg.className = 'imp-msg ok';
+  msg.innerHTML = `<b>${r.people.length} personel</b> terbaca dari ${esc(f.name)}.` +
+    (r.warn.length ? `<div style="color:var(--amber);margin-top:4px">${r.warn.slice(0, 6).map(esc).join('<br>')}` +
+      (r.warn.length > 6 ? `<br>+${r.warn.length - 6} catatan lain` : '') + '</div>' : '');
+  prev.innerHTML = `<div class="imp-prev"><table><thead><tr><th>ID</th><th>Nama</th><th>Tim</th><th>Cuti</th><th>Izin</th><th>Diklat</th><th>Sakit</th></tr></thead><tbody>` +
+    r.people.slice(0, 50).map(p => `<tr><td>${esc(p.id || '(otomatis)')}</td><td>${esc(p.name)}</td><td>${esc(p.sector)}</td>` +
+      `<td>${fmt(p.leave_days)}</td><td>${fmt(p.permit_days)}</td><td>${fmt(p.training_days)}</td><td>${fmt(p.sick_days)}</td></tr>`).join('') +
+    `</tbody></table></div>` + (r.people.length > 50 ? `<div class="pinfo" style="margin-top:6px">+${r.people.length - 50} baris lain</div>` : '') +
+    `<div class="imp-row"><button class="btn btn-sm" style="background:var(--acc);color:#fff;border-color:var(--acc)" onclick="applyImport(true)">Ganti semua personel</button>` +
+    `<button class="btn btn-sm" onclick="applyImport(false)">Tambahkan ke daftar</button>` +
+    `<button class="btn btn-sm" onclick="cancelImport()">Batal</button></div>`;
+}
+function cancelImport() {
+  _imp = null;
+  document.getElementById('imp-prev').innerHTML = '';
+  document.getElementById('imp-msg').textContent = '';
+}
+function applyImport(replace) {
+  if (!_imp) return;
+  if (replace) clearP();
+  const used = new Set(getPData().map(p => p.id.toLowerCase()));
+  let renamed = 0;
+  _imp.forEach(p => {
+    const d = Object.assign({}, p);
+    if (!d.id || used.has(d.id.toLowerCase())) {
+      if (d.id) renamed++;
+      let i = used.size + 1, id;
+      do { id = 'P' + String(i++).padStart(2, '0'); } while (used.has(id.toLowerCase()));
+      d.id = id;
+    }
+    used.add(d.id.toLowerCase());
+    addP(d);
+  });
+  notify(`${_imp.length} personel ${replace ? 'dimuat' : 'ditambahkan'}` + (renamed ? `, ${renamed} ID dobel diganti` : '') + '.', 'ok');
+  cancelImport();
+  document.getElementById('imp-box').hidden = true;
+}
+
 // ── UI HELPERS ────────────────────────────────────────
 /* ── MODE: penjadwalan vs perbandingan ────────────────────────
    Perbandingan adalah mode tersendiri. Saat aktif, seluruh tab roster
@@ -2721,9 +3136,10 @@ function setMode(m) {
     return;
   }
   MODE = m;
-  document.getElementById('nav-roster')?.classList.toggle('active', m === 'roster');
-  document.getElementById('nav-compare')?.classList.toggle('active', m === 'compare');
-  history.replaceState(null, '', m === 'compare' ? '#perbandingan' : location.pathname);
+  const want = m === 'compare' ? '#perbandingan' : '#roster';
+  if (location.hash !== want && !(m === 'roster' && !location.hash)) {
+    history.replaceState(null, '', want); markNav();
+  }
 
   const cmp = document.getElementById('tab-compare');
   const tabs = document.getElementById('tabs');
@@ -2946,6 +3362,7 @@ function renderRules() {
   const active = S.rules.filter(r => r.active).length;
   document.getElementById('rules-count').textContent =
     S.rules.length ? `${active}/${S.rules.length} aktif` : '';
+  updateSummary();
 
   const list = document.getElementById('rules-list');
   if (!S.rules.length) {

@@ -1,0 +1,54 @@
+{# Navigasi utama aplikasi di sisi kiri. Variabel: active = roster | pola | personel |
+   aturan | algoritma | compare | eksperimen | users.
+   Di halaman Penjadwalan (/app) tautan #... berpindah bagian tanpa memuat ulang.
+   Data pengguna & menu admin diisi oleh static/js/session.js. #}
+<div class="nav-top">
+  <button type="button" class="nav-toggle" aria-label="Buka menu" aria-controls="app-nav"
+          onclick="document.body.classList.toggle('nav-open')"><i data-icon="menu" data-size="20"></i></button>
+  {% set brand_href = '/app' %}{% include 'partials/brand.html' %}
+</div>
+<div class="nav-scrim" onclick="document.body.classList.remove('nav-open')"></div>
+<nav class="app-nav" id="app-nav" aria-label="Menu utama">
+  <div class="an-brand">{% set brand_href = '/app' %}{% include 'partials/brand.html' %}</div>
+
+  <div class="an-scroll">
+    <div class="an-group">Persiapan</div>
+    <a href="/app#pola" data-view="pola" class="{{ 'active' if active == 'pola' }}">
+      <i data-icon="clock"></i><span>Pola kerja</span><em class="an-meta" id="an-pola"></em></a>
+    <a href="/app#personel" data-view="personel" class="{{ 'active' if active == 'personel' }}">
+      <i data-icon="users"></i><span>Personel</span><em class="an-meta" id="an-personel"></em></a>
+    <a href="/app#aturan" data-view="aturan" class="{{ 'active' if active == 'aturan' }}">
+      <i data-icon="list-checks"></i><span>Aturan</span><em class="an-meta" id="an-aturan"></em></a>
+    <a href="/app#algoritma" data-view="algoritma" data-role="admin" hidden class="{{ 'active' if active == 'algoritma' }}">
+      <i data-icon="sliders-horizontal"></i><span>Algoritma &amp; bobot</span></a>
+
+    <div class="an-group">Hasil</div>
+    <a href="/app#roster" data-view="roster" class="{{ 'active' if active == 'roster' }}">
+      <i data-icon="calendar-days"></i><span>Hasil roster</span><em class="an-meta" id="an-roster"></em></a>
+    <a href="/app#laporan" data-view="laporan" class="{{ 'active' if active == 'laporan' }}">
+      <i data-icon="file-text"></i><span>Laporan</span></a>
+    <a href="/app#perbandingan" data-view="perbandingan" id="nav-compare" data-role="admin" hidden class="{{ 'active' if active == 'compare' }}">
+      <i data-icon="git-compare"></i><span>Perbandingan</span></a>
+    <a href="/eksperimen" data-role="admin" hidden class="{{ 'active' if active == 'eksperimen' }}">
+      <i data-icon="flask-conical"></i><span>Eksperimen</span></a>
+
+    <div class="an-group" data-role="admin" hidden>Admin</div>
+    <a href="/users" data-role="admin" hidden class="{{ 'active' if active == 'users' }}">
+      <i data-icon="user-cog"></i><span>Pengguna</span></a>
+  </div>
+
+  <div class="an-foot">
+    {% if run_btn %}
+    <button class="btn btn-run" id="run-btn" onclick="runFromNav()">
+      <i data-icon="play" data-size="18"></i> Susun roster
+    </button>
+    {% else %}
+    <a class="an-run" href="/app#roster"><i data-icon="play" data-size="16"></i> Ke penjadwalan</a>
+    {% endif %}
+    <div class="user-chip" id="user-chip" hidden>
+      <span class="avatar" id="uc-av"></span>
+      <span class="uc-txt"><div class="nm" id="uc-nm"></div><div class="rl" id="uc-rl"></div></span>
+      <a href="/logout" title="Keluar" aria-label="Keluar"><i data-icon="log-out" data-size="17"></i></a>
+    </div>
+  </div>
+</nav>
