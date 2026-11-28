@@ -1,0 +1,45 @@
+# Unit systemd untuk ATC Rostering System.
+#
+# Pasang di /etc/systemd/system/atc-rostering.service lalu:
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now atc-rostering
+
+[Unit]
+Description=ATC Rostering System (Flask + Gunicorn)
+After=network.target
+
+[Service]
+Type=exec
+User=atc
+Group=atc
+WorkingDirectory=/opt/atc-rostering
+Environment=PYTHONUNBUFFERED=1
+
+# Job optimisasi memakai CPU intensif lewat NumPy. Tanpa batas ini
+# pustaka numerik dapat membuka thread sebanyak jumlah core dan saling
+# berebut dengan thread job lain, sehingga justru melambat di VPS kecil.
+Environment=OMP_NUM_THREADS=2
+Environment=MKL_NUM_THREADS=2
+
+# Satu worker: daftar job disimpan di memori proses (app.py:58), sehingga
+# worker kedua tidak akan mengenali job milik worker pertama.
+# --timeout 0 mencegah gunicorn membunuh worker saat job berjalan lama.
+ExecStart=/opt/atc-rostering/venv/bin/gunicorn \
+    --bind 127.0.0.1:8000 \
+    --workers 1 \
+    --threads 8 \
+    --timeout 0 \
+    app:app
+
+Restart=on-failure
+RestartSec=5
+
+# Pengetatan dasar. Aplikasi tidak menulis apa pun ke disk saat berjalan,
+# jadi seluruh sistem berkas aman dijadikan read-only.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

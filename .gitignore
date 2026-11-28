@@ -1,0 +1,20 @@
+__pycache__/
+*.pyc
+.env
+
+models/*.pt
+
+# Log runtime
+server.log
+
+# Keluaran uji coba sekali pakai (bukan data penelitian)
+hasil_lama/hasil_smoke/
+hasil_lama/hasil_smoke2/
+hasil_lama/hasil_ga/
+hasil_test/
+hasil_cek*/
+
+# Hasil benchmark dibuat lokal dan tidak disimpan otomatis ke repository.
+hasil*/
+
+PANDUAN_RUNNING_BENCHMARK.pdf

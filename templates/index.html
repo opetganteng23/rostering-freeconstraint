@@ -1,0 +1,2510 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATC Rostering | AirNav Indonesia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ── Design tokens ── */
+:root {
+  --bg:      #f8fafd;
+  --surf:    #ffffff;
+  --surf2:   #f0f4f8;
+  --bdr:     #e2e8f0;
+  --bdr2:    #cbd5e1;
+  --acc:     #0077b6;
+  --acc2:    #005f8d;
+  --green:   #059669;
+  --amber:   #d97706;
+  --red:     #dc2626;
+  --purple:  #7c3aed;
+  --cyan:    #0891b2;
+  --tx:      #0f172a;
+  --tx2:     #475569;
+  --tx3:     #94a3b8;
+  --mono:    'Space Mono', monospace;
+  --sans:    'Plus Jakarta Sans', sans-serif;
+  --r:       8px;
+  --rl:      14px;
+  --s1:      #005f73;
+  --s2:      #002855;
+  --s3:      #ae4d00;
+  --s4:      #9b2226;
+  --s5:      #4c1d95;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font-family:var(--sans);min-height:100vh;
+  overflow-x:hidden}
+
+/* Grid pattern */
+body::before{content:'';position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(0,200,255,.018) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,200,255,.018) 1px,transparent 1px);
+  background-size:48px 48px;pointer-events:none;z-index:0}
+
+.shell{position:relative;z-index:1;display:grid;grid-template-rows:auto 1fr;min-height:100vh}
+
+/* ── Header ── */
+header{background:var(--surf);border-bottom:1px solid var(--bdr);
+  padding:0 1.5rem;display:flex;align-items:center;
+  justify-content:space-between;height:58px;position:sticky;top:0;z-index:100}
+.nav{display:flex;gap:4px;align-items:center}
+.nav-btn{padding:7px 14px;border:1px solid transparent;border-radius:8px;
+  background:transparent;color:var(--tx2);font-size:12.5px;font-weight:500;
+  cursor:pointer;font-family:inherit;text-decoration:none;
+  display:inline-flex;align-items:center;gap:5px;transition:all .15s}
+.nav-btn:hover{background:var(--surf2);color:var(--tx)}
+.nav-btn.active{background:var(--acc);color:#fff}
+.nav-link{color:var(--tx2)}
+.admin-state{font-size:10px;color:var(--tx3);font-family:var(--mono)}
+.admin-state.authenticated{color:var(--green)}
+.admin-config{position:relative}
+.admin-config:not(.admin-unlocked)::after{content:'Konfigurasi admin';
+  position:absolute;top:12px;right:16px;padding:3px 7px;border-radius:10px;
+  background:var(--surf2);color:var(--tx3);font:700 9px var(--mono);
+  letter-spacing:.04em;pointer-events:none}
+.admin-config:not(.admin-unlocked) input:disabled,
+.admin-config:not(.admin-unlocked) select:disabled{opacity:.6;cursor:not-allowed}
+.auth-modal{position:fixed;inset:0;background:rgba(15,23,42,.42);display:none;
+  align-items:center;justify-content:center;z-index:2000}
+.auth-modal.open{display:flex}
+.auth-card{width:min(360px,calc(100vw - 32px));background:var(--surf);
+  border:1px solid var(--bdr);border-radius:var(--rl);padding:22px;
+  box-shadow:0 20px 50px rgba(15,23,42,.2)}
+.auth-card h2{font-size:17px;margin-bottom:6px}.auth-card p{font-size:12px;
+  color:var(--tx2);line-height:1.6;margin-bottom:14px}.auth-error{min-height:18px;
+  color:var(--red);font-size:11px;margin-top:8px}
+@media(max-width:640px){.nav-btn{padding:7px 9px;font-size:11px}}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-icon{width:34px;height:34px;
+  background:linear-gradient(135deg,var(--acc),var(--purple));
+  border-radius:var(--r);display:flex;align-items:center;justify-content:center;font-size:17px}
+.logo-text{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--acc)}
+.logo-sub{font-size:10px;color:var(--tx3);font-family:var(--mono);display:block;margin-top:1px}
+.badge{padding:3px 10px;border-radius:20px;font-size:10px;font-family:var(--mono);font-weight:700}
+.b-hsa{background:rgba(0,200,255,.12);color:var(--acc);border:1px solid rgba(0,200,255,.28)}
+.b-fm {background:rgba(0,224,110,.1); color:var(--green);border:1px solid rgba(0,224,110,.25)}
+
+/* ── Main grid ── */
+.main{display:grid;grid-template-columns:340px 1fr;height:calc(100vh - 58px)}
+
+/* ── Sidebar ── */
+.sidebar{background:var(--surf);border-right:1px solid var(--bdr);
+  overflow-y:auto;display:flex;flex-direction:column}
+.sidebar::-webkit-scrollbar{width:3px}
+.sidebar::-webkit-scrollbar-thumb{background:var(--bdr2);border-radius:2px}
+
+.sec{padding:16px;border-bottom:1px solid var(--bdr)}
+.btn-cmp{background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff}
+.btn-cmp:hover{filter:brightness(1.1)}
+.cmp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.cmp-card{border:1px solid var(--bdr);border-radius:10px;padding:12px 14px;background:var(--surf2)}
+.cmp-card.win{border-color:#22c55e;box-shadow:0 0 0 1px #22c55e40}
+.cmp-rank{font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:var(--tx3)}
+.cmp-name{font-size:15px;font-weight:600;margin:3px 0 8px}
+.cmp-row{display:flex;justify-content:space-between;font-size:12px;padding:2px 0}
+.cmp-row b{font-variant-numeric:tabular-nums}
+.cmp-legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:8px;font-size:11px}
+.cmp-legend span{display:flex;align-items:center;gap:5px}
+.cmp-legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.cmp-note{margin-top:16px;padding:12px 14px;border-left:3px solid var(--acc);
+  background:var(--surf2);border-radius:0 8px 8px 0;font-size:12px;line-height:1.6;color:var(--tx2)}
+table.tbl{width:100%;border-collapse:collapse;font-size:12px}
+table.tbl th,table.tbl td{padding:7px 10px;border-bottom:1px solid var(--bdr);text-align:right}
+table.tbl th:first-child,table.tbl td:first-child{text-align:left}
+table.tbl th{font-family:var(--mono);font-size:9px;letter-spacing:.1em;
+  color:var(--tx3);text-transform:uppercase}
+table.tbl td b{color:#22c55e}
+.sec-title{font-family:var(--mono);font-size:9px;letter-spacing:.15em;color:var(--tx3);
+  text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--bdr)}
+
+label{display:block;font-size:11px;color:var(--tx2);margin-bottom:5px;font-weight:500}
+input,select{width:100%;background:var(--bg);border:1px solid var(--bdr2);color:var(--tx);
+  padding:7px 10px;border-radius:var(--r);font-family:var(--sans);font-size:12px;outline:none;
+  transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(0,200,255,.1)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.fg{margin-bottom:10px}
+
+/* Category tabs */
+.cat-tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-bottom:12px}
+.cat-btn{padding:8px 4px;border-radius:var(--r);border:1px solid var(--bdr2);
+  background:transparent;color:var(--tx2);font-family:var(--mono);font-size:10px;
+  font-weight:700;cursor:pointer;transition:all .2s;text-align:center}
+.cat-btn:hover{border-color:var(--acc);color:var(--acc)}
+.cat-btn[data-cat="high"].active {background:rgba(255,58,92,.1); border-color:var(--red);   color:var(--red)}
+.cat-btn[data-cat="medium"].active{background:rgba(255,179,0,.1);border-color:var(--amber); color:var(--amber)}
+.cat-btn[data-cat="low"].active  {background:rgba(0,224,110,.1); border-color:var(--green); color:var(--green)}
+
+/* Constraint summary box */
+.cbox{background:var(--bg);border:1px solid var(--bdr);border-radius:var(--r);
+  padding:10px 12px;margin-top:8px;font-size:11px;line-height:1.8}
+.cbox .cr{display:flex;justify-content:space-between;gap:4px;
+  border-bottom:1px solid var(--bdr);padding:2px 0}
+.cbox .cr:last-child{border-bottom:none}
+.cbox .ck{color:var(--tx3)}
+.cbox .cv{font-family:var(--mono);font-weight:700;color:var(--acc)}
+.cbox .cv.w{color:var(--amber)} .cbox .cv.g{color:var(--green)}
+
+/* Personnel cards */
+#pers-list{display:flex;flex-direction:column;gap:6px}
+.pcard{background:var(--bg);border:1px solid var(--bdr);border-radius:var(--r);
+  padding:9px 11px;position:relative;transition:border-color .2s}
+.pcard:hover{border-color:var(--bdr2)}
+.ph{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+.pav{width:26px;height:26px;border-radius:50%;
+  background:linear-gradient(135deg,var(--acc2),var(--purple));
+  display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+.pnm{font-size:12px;font-weight:600;flex:1}
+.pid{font-family:var(--mono);font-size:9px;color:var(--tx3)}
+.pdet{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.pf label{font-size:9px;margin-bottom:2px}
+.pf input{font-size:11px;padding:4px 7px}
+.rm-btn{position:absolute;top:7px;right:7px;width:18px;height:18px;
+  border:none;background:rgba(255,58,92,.1);color:var(--red);border-radius:3px;
+  cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;
+  opacity:0;transition:opacity .2s}
+.pcard:hover .rm-btn{opacity:1}
+
+/* Sliders */
+.sl-row{display:flex;align-items:center;gap:8px;margin-top:4px}
+input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
+.slv{font-family:var(--mono);font-size:11px;color:var(--acc);min-width:36px;text-align:right}
+
+/* Buttons */
+.btn{padding:9px 16px;border-radius:var(--r);border:none;font-family:var(--sans);
+  font-weight:600;font-size:12px;cursor:pointer;transition:all .2s;
+  display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+.btn-run{background:linear-gradient(135deg,var(--acc),#0066ff);color:#000;
+  width:100%;font-size:14px;padding:12px;font-weight:700}
+.btn-run:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.btn-run:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn-sm{background:transparent;border:1px solid var(--bdr2);color:var(--tx2);font-size:11px;padding:6px 12px}
+.btn-sm:hover{border-color:var(--acc);color:var(--acc)}
+.btn-add{background:rgba(0,200,255,.06);border:1px dashed var(--bdr2);color:var(--acc);
+  width:100%;padding:7px;font-size:11px;margin-top:6px}
+.btn-add:hover{background:rgba(0,200,255,.1);border-color:var(--acc)}
+.info-box{background:rgba(124,77,255,.05);border:1px solid rgba(124,77,255,.2);
+  border-radius:var(--r);padding:10px 12px;margin-top:8px;font-size:10px;
+  color:var(--tx2);line-height:1.6}
+.info-box strong{color:var(--purple)}
+
+/* ── Tombol hapus isian tanggal ── */
+.pf label{display:flex;align-items:center;gap:4px}
+.clr-btn{margin-left:auto;border:none;background:transparent;cursor:pointer;
+  color:var(--tx3);font-size:11px;line-height:1;padding:0 2px;border-radius:3px}
+.clr-btn:hover{background:rgba(220,38,38,.12);color:var(--red)}
+.clr-btn:disabled{opacity:.25;cursor:default;background:transparent}
+.bulk-row{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px}
+.bulk-btn{flex:1;min-width:64px;padding:5px 4px;font-size:9.5px;
+  border:1px solid var(--bdr2);border-radius:5px;background:transparent;
+  color:var(--tx2);cursor:pointer;font-family:var(--sans);white-space:nowrap}
+.bulk-btn:hover{border-color:var(--red);color:var(--red);background:rgba(220,38,38,.06)}
+
+/* ── Filter personel ── */
+.pfilter{display:grid;grid-template-columns:1fr 74px 62px;gap:5px;margin-bottom:7px}
+.pfilter input,.pfilter select{padding:5px 7px;font-size:10.5px;border-radius:5px}
+.pfilter input[type=search]{font-family:var(--sans)}
+.pinfo{font-family:var(--mono);font-size:9px;color:var(--tx3);
+  margin-bottom:6px;min-height:11px}
+.pcard.hidden{display:none}
+
+/* ── Constraint editor ── */
+.cst-group{margin-bottom:10px;border:1px solid var(--bdr);border-radius:var(--r);
+  overflow:hidden;background:var(--surf)}
+.cst-head{background:var(--surf2);padding:7px 10px;font-family:var(--mono);
+  font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--tx2);
+  cursor:pointer;display:flex;align-items:center;gap:6px;user-select:none}
+.cst-head:hover{background:#e6edf5}
+.cst-head .chev{margin-left:auto;transition:transform .18s;font-size:9px;color:var(--tx3)}
+.cst-group.closed .chev{transform:rotate(-90deg)}
+.cst-group.closed .cst-body{display:none}
+.cst-body{padding:8px 10px;display:flex;flex-direction:column;gap:7px}
+.cst-row{display:grid;grid-template-columns:1fr 78px;gap:8px;align-items:center}
+.cst-lbl{font-size:10.5px;color:var(--tx2);line-height:1.3}
+.cst-lbl .unit{color:var(--tx3);font-family:var(--mono);font-size:9px}
+.cst-lbl .kind{display:inline-block;font-family:var(--mono);font-size:8px;
+  padding:1px 4px;border-radius:3px;margin-left:4px;vertical-align:middle}
+.kind-hard{background:rgba(220,38,38,.1);color:var(--red);border:1px solid rgba(220,38,38,.25)}
+.kind-soft{background:rgba(5,150,105,.1);color:var(--green);border:1px solid rgba(5,150,105,.25)}
+.cst-row input{width:100%;padding:5px 6px;background:var(--surf);
+  border:1px solid var(--bdr2);border-radius:5px;color:var(--tx);
+  font-family:var(--mono);font-size:11px;text-align:right}
+.cst-row input:focus{outline:none;border-color:var(--acc);
+  box-shadow:0 0 0 2px rgba(0,119,182,.12)}
+.cst-row input.changed{border-color:var(--amber);background:rgba(217,119,6,.05)}
+.cst-actions{display:flex;gap:6px;margin-bottom:8px}
+.shift-row{display:grid;grid-template-columns:34px 1fr 1fr 22px;gap:5px;align-items:center}
+.shift-row input[type=text],.shift-row input[type=number]{padding:4px 5px;font-size:10px}
+.shift-row .sid{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--acc)}
+.nightdot{width:8px;height:8px;border-radius:50%;background:var(--s5);
+  margin:0 auto;opacity:.25}
+.nightdot.on{opacity:1;box-shadow:0 0 5px var(--s5)}
+
+/* ── Content area ── */
+.content{overflow-y:auto;display:flex;flex-direction:column;background:var(--bg)}
+.status-bar{padding:10px 20px;background:var(--surf);border-bottom:1px solid var(--bdr);
+  display:flex;align-items:center;gap:12px;font-size:12px}
+.sdot{width:7px;height:7px;border-radius:50%;background:var(--tx3);flex-shrink:0}
+.sdot.run{background:var(--amber);animation:pulse 1s ease infinite}
+.sdot.ok {background:var(--green)} .sdot.err{background:var(--red)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.stxt{color:var(--tx2);flex:1;font-size:12px}
+.fpill{padding:3px 10px;border-radius:12px;font-family:var(--mono);font-size:11px;font-weight:700}
+.prog-wrap{height:3px;background:var(--bdr)}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--acc),var(--purple));transition:width .5s;width:0}
+
+/* Tabs */
+.tabs{display:flex;border-bottom:1px solid var(--bdr);padding:0 20px;background:var(--surf)}
+.tab{padding:11px 16px;font-size:12px;font-weight:500;color:var(--tx3);cursor:pointer;
+  border-bottom:2px solid transparent;transition:color .2s,border-color .2s;white-space:nowrap}
+.tab:hover{color:var(--tx)} .tab.active{color:var(--acc);border-color:var(--acc)}
+
+/* Tab panels */
+.tp{display:none;padding:20px;flex:1}
+.tp.active{display:block}
+
+/* ── Roster ── */
+.rh{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.rtitle{font-size:16px;font-weight:700}
+.rsub{font-size:11px;color:var(--tx3);font-family:var(--mono);margin-top:2px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.li{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--tx2)}
+.ld{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+.rscroll{overflow-x:auto;border-radius:var(--rl);border:1px solid var(--bdr)}
+.rtbl{width:max-content;min-width:100%;border-collapse:collapse}
+.rtbl th{background:var(--surf);padding:6px 8px;font-family:var(--mono);font-size:9px;
+  font-weight:700;color:var(--tx3);border:1px solid var(--bdr);text-align:center;
+  white-space:nowrap;position:sticky;top:0;z-index:10}
+.rtbl th:first-child{position:sticky;left:0;z-index:20;min-width:148px;text-align:left}
+.rtbl td{border:1px solid var(--bdr);padding:0;text-align:center}
+.rtbl td:first-child{position:sticky;left:0;background:var(--surf);padding:5px 10px;
+  text-align:left;z-index:5;white-space:nowrap}
+/* Sel roster — warna SOLID dengan teks putih agar terbaca jelas.
+   Rona tiap shift sengaja dijauhkan (biru → hijau-toska → kuning → oranye
+   → ungu) supaya urutan pagi→malam terbaca sekaligus mudah dibedakan,
+   termasuk oleh mata yang lemah membedakan merah-hijau. */
+.cell{width:34px;height:32px;display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.02em;
+  border-radius:3px;transition:transform .12s,box-shadow .12s}
+.cell:hover{transform:scale(1.12);box-shadow:0 2px 8px rgba(0,0,0,.28);
+  position:relative;z-index:4}
+.cell-S1{background:#0b3d91;color:#fff}    /* Shift I   — biru tua   */
+.cell-S2{background:#00767c;color:#fff}    /* Shift II  — toska      */
+.cell-S3{background:#ffd54a;color:#3a2a00} /* Shift III — kuning     */
+.cell-S4{background:#f07818;color:#2b1300} /* Shift IV  — oranye     */
+.cell-S5{background:#7e3ff2;color:#fff;    /* Shift V   — ungu       */
+  box-shadow:inset 0 0 0 2px #2a0e6b}      /* garis tepi = penanda   */
+                                           /* dinas malam, terbaca   */
+                                           /* tanpa bergantung warna */
+
+/* Hari non-kerja dibuat "tenang" agar hari dinas menonjol */
+.cell-OFF{background:#eef2f7;color:#64748b;font-size:8px;font-weight:600}
+.cell-LEAVE{background:#cbd5e1;color:#334155;font-size:8px}
+.cell-PERMIT{background:#a5dee6;color:#08444c;font-size:8px}
+.cell-TRAINING{background:#b6e3c0;color:#14532d;font-size:8px}
+.cell-SICK{background:#f5bcbc;color:#7f1d1d;font-size:8px}
+.wknd{background:rgba(15,23,42,.045)!important}
+.staff-row{background:var(--surf2)}
+.staff-cell{font-family:var(--mono);font-size:9px;height:20px;
+  display:flex;align-items:center;justify-content:center;font-weight:700}
+.sok{color:var(--green)} .swarn{color:var(--amber)} .sbad{color:var(--red)}
+.pinfo{display:flex;align-items:center;gap:7px}
+.pinfo .av{width:22px;height:22px;border-radius:50%;
+  background:linear-gradient(135deg,var(--acc2),var(--purple));
+  display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;flex-shrink:0}
+.pinfo .pn{font-size:11px;font-weight:600}
+.pinfo .pi{font-family:var(--mono);font-size:8px;color:var(--tx3)}
+
+/* ── Stats ── */
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:20px}
+.sc{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rl);padding:16px;
+  position:relative;overflow:hidden}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--acc),var(--purple))}
+.sc-lbl{font-size:10px;color:var(--tx3);font-family:var(--mono);letter-spacing:.1em}
+.sc-val{font-size:28px;font-weight:800;margin:6px 0 3px;font-family:var(--mono)}
+.sc-sub{font-size:10px;color:var(--tx3)}
+.sc-g .sc-val{color:var(--green)} .sc-w .sc-val{color:var(--amber)}
+.sc-a .sc-val{color:var(--acc)}   .sc-p .sc-val{color:var(--purple)}
+
+/* ── Charts ── */
+.cbox2{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rl);
+  padding:16px;margin-bottom:20px}
+.ctitle{font-family:var(--mono);font-size:10px;color:var(--tx3);letter-spacing:.1em;
+  margin-bottom:14px;text-transform:uppercase}
+.hbar{display:flex;height:6px;border-radius:3px;overflow:hidden;margin:4px 0}
+.hb-seg{transition:flex .5s ease;display:flex;align-items:center;justify-content:center;
+  font-size:8px;font-family:var(--mono);font-weight:700;color:#000;min-width:0;overflow:hidden}
+.htrack{flex:1;height:5px;background:var(--bdr);border-radius:3px;overflow:hidden}
+.hfill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--acc),var(--purple));transition:width .5s}
+
+/* ── Table ── */
+.dtbl{width:100%;border-collapse:collapse;font-size:12px}
+.dtbl th{background:var(--surf2);padding:8px 12px;text-align:left;font-family:var(--mono);
+  font-size:9px;color:var(--tx3);letter-spacing:.08em;border-bottom:1px solid var(--bdr)}
+.dtbl td{padding:8px 12px;border-bottom:1px solid var(--bdr)}
+.dtbl tr:last-child td{border-bottom:none}
+.dtbl tr:hover td{background:var(--surf2)}
+
+/* ── Violations ── */
+.vlist{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rl);overflow:hidden}
+.vi{display:flex;align-items:center;gap:10px;padding:10px 14px;
+  border-bottom:1px solid var(--bdr);font-size:12px}
+.vi:last-child{border-bottom:none}
+.vi-key{font-family:var(--mono);font-size:10px;color:var(--amber);flex:1}
+.vi-desc{font-size:11px;color:var(--tx2);flex:2}
+.vi-val{font-family:var(--mono);font-size:12px;color:var(--red)}
+.vi-hard{border-left:3px solid var(--red)}
+.vi-soft{border-left:3px solid var(--amber)}
+
+/* ── Empty state ── */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:55vh;color:var(--tx3);text-align:center;gap:12px}
+.e-title{font-size:18px;font-weight:700;color:var(--tx2)}
+.e-sub{font-size:12px;max-width:320px;line-height:1.6}
+
+/* Log */
+.logbox{background:var(--bg);border:1px solid var(--bdr);border-radius:var(--r);
+  height:170px;overflow-y:auto;padding:10px;font-family:var(--mono);font-size:10px;
+  color:var(--tx2);margin-top:10px}
+.ll{line-height:1.9} .ll.ok{color:var(--green)} .ll.info{color:var(--acc)} .ll.warn{color:var(--amber)}
+
+/* Notification */
+.notif{position:fixed;top:70px;right:20px;padding:12px 18px;border-radius:var(--r);
+  font-size:12px;font-weight:500;z-index:1000;max-width:300px;border-left:3px solid;
+  animation:slideIn .3s ease}
+.n-ok {background:rgba(0,224,110,.1); border-color:var(--green); color:var(--green)}
+.n-err{background:rgba(255,58,92,.1); border-color:var(--red);   color:var(--red)}
+.n-inf{background:rgba(0,200,255,.1); border-color:var(--acc);   color:var(--acc)}
+@keyframes slideIn{from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* ── Responsive layout ── */
+@media (max-width: 900px) {
+  header {
+    height:auto;
+    min-height:58px;
+    padding:10px 14px;
+    align-items:flex-start;
+    gap:10px;
+  }
+  .logo {min-width:0}
+  .logo-text {font-size:12px}
+  .logo-sub {font-size:9px}
+  .nav {
+    min-width:0;
+    overflow-x:auto;
+    padding-bottom:2px;
+    scrollbar-width:none;
+  }
+  .nav::-webkit-scrollbar {display:none}
+  .nav-btn {flex:0 0 auto}
+  .main {
+    display:flex;
+    flex-direction:column;
+    height:auto;
+    min-height:calc(100vh - 78px);
+  }
+  .sidebar {
+    width:100%;
+    max-height:none;
+    overflow:visible;
+    border-right:0;
+    border-bottom:1px solid var(--bdr);
+  }
+  .content {
+    width:100%;
+    min-width:0;
+    overflow:visible;
+  }
+  canvas {max-width:100%}
+  .tp {min-width:0}
+}
+
+@media (max-width: 640px) {
+  header {
+    display:block;
+    padding:10px 12px 0;
+  }
+  .logo {margin-bottom:8px}
+  .nav {
+    width:calc(100% + 12px);
+    margin-left:-6px;
+    padding:0 6px 8px;
+    gap:2px;
+  }
+  .nav-btn {
+    min-height:36px;
+    padding:8px 10px;
+    font-size:11px;
+  }
+  .admin-state {display:none}
+  .sec,
+  .tp {padding:14px 12px}
+  .row2 {grid-template-columns:1fr;gap:0}
+  .cat-tabs {gap:6px}
+  .cat-btn {min-height:38px}
+  .pfilter {
+    grid-template-columns:minmax(0,1fr) 72px;
+  }
+  .pfilter #p-sector {grid-column:1 / -1}
+  .bulk-row {display:grid;grid-template-columns:1fr 1fr}
+  .bulk-btn {min-height:34px}
+  .pcard {padding:10px}
+  .pdet {gap:7px}
+  .pf input {min-height:30px}
+  .cst-row {
+    grid-template-columns:minmax(0,1fr) 74px;
+    gap:6px;
+  }
+  .cst-lbl {overflow-wrap:anywhere}
+  .cst-actions {flex-direction:column}
+  .cst-actions .btn {width:100%}
+  .shift-row {
+    grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) 20px;
+    gap:4px;
+  }
+  .shift-row input[type=text],
+  .shift-row input[type=number] {min-width:0}
+  .btn {min-height:38px}
+  .btn-sm {min-height:34px}
+  .status-bar {
+    padding:10px 12px;
+    gap:8px;
+    align-items:flex-start;
+  }
+  .stxt {font-size:11px;line-height:1.4}
+  .fpill {font-size:9px;padding:3px 7px;white-space:nowrap}
+  .tabs {
+    padding:0 8px;
+    overflow-x:auto;
+    scrollbar-width:none;
+  }
+  .tabs::-webkit-scrollbar {display:none}
+  .tab {padding:12px 10px;font-size:11px}
+  .rh {
+    align-items:flex-start;
+    flex-direction:column;
+    gap:8px;
+  }
+  .rtitle {font-size:15px}
+  .legend {gap:6px 10px}
+  .cbox2 {padding:12px;margin-bottom:14px}
+  .sgrid {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+    margin-bottom:14px;
+  }
+  .sc {padding:12px}
+  .sc-val {font-size:21px;overflow-wrap:anywhere}
+  .sc-lbl {font-size:9px;letter-spacing:.06em}
+  .sc-sub {font-size:9px}
+  .dtbl,
+  table.tbl {font-size:11px}
+  .dtbl th,
+  .dtbl td,
+  table.tbl th,
+  table.tbl td {padding:7px 8px}
+  .dtbl th,
+  .dtbl td {white-space:nowrap}
+  .vlist {overflow:visible}
+  .vi {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    gap:4px 8px;
+    padding:10px 12px;
+  }
+  .vi-key {grid-column:1 / -1}
+  .vi-desc {grid-column:1}
+  .vi-val {grid-column:2;grid-row:2}
+  .logbox {height:190px;font-size:9px}
+  .empty {height:42vh;padding:20px 8px}
+  .e-title {font-size:16px}
+  .notif {
+    top:64px;
+    right:10px;
+    left:10px;
+    max-width:none;
+  }
+  .auth-modal {padding:16px}
+  .auth-card {
+    width:100%;
+    max-height:calc(100dvh - 32px);
+    overflow-y:auto;
+    padding:18px;
+  }
+  .rtbl th:first-child {min-width:124px}
+  .cell {width:32px;height:30px}
+}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:var(--bdr2);border-radius:3px}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div>
+      <div class="logo-text">ATC ROSTERING SYSTEM</div>
+      <span class="logo-sub">AirNav Indonesia</span>
+    </div>
+  </div>
+  <nav class="nav">
+    <button class="nav-btn active" id="nav-roster" onclick="setMode('roster')">
+      Penjadwalan
+    </button>
+    <button class="nav-btn" id="nav-compare" onclick="setMode('compare')">
+      Perbandingan
+    </button>
+    <a class="nav-btn nav-link" href="/eksperimen">
+      Eksperimen
+    </a>
+    <button class="nav-btn" id="admin-btn" onclick="openAdminLogin()">
+      <span id="admin-label">Admin</span>
+    </button>
+  </nav>
+</header>
+
+<div class="main">
+
+<!-- ════ SIDEBAR ════ -->
+<aside class="sidebar">
+
+  <!-- Kategori -->
+  <div class="sec">
+    <div class="sec-title">Kategori Bandara</div>
+    <div class="cat-tabs">
+      <button class="cat-btn" data-cat="high"   onclick="setCat('high')">HIGH</button>
+      <button class="cat-btn active" data-cat="medium" onclick="setCat('medium')">MEDIUM</button>
+      <button class="cat-btn" data-cat="low"    onclick="setCat('low')">LOW</button>
+    </div>
+    <div class="cbox" id="cat-cbox">
+      <div id="constraint-summary"></div>
+    </div>
+  </div>
+
+  <!-- Konfigurasi -->
+  <div class="sec">
+    <div class="sec-title">Konfigurasi Roster</div>
+    <div class="row2">
+      <div class="fg"><label>Jumlah Hari</label>
+        <input type="number" id="days" value="30" min="7" max="31"></div>
+      <div class="fg"><label>Tahun/Bulan</label>
+        <input type="month" id="month" value="2026-04"></div>
+    </div>
+    <div class="info-box" id="min-hint">
+      Butuh minimal <strong id="min-n">12</strong> personel aktif
+      agar setiap shift mendapat ≥ 6 orang.
+    </div>
+  </div>
+
+  <!-- Personel -->
+  <div class="sec" style="flex:1">
+    <div class="sec-title">
+      Personel ATC
+      <span style="margin-left:auto;font-family:var(--mono);font-size:9px;color:var(--acc)" id="pcount">0 orang</span>
+    </div>
+    <div class="pfilter">
+      <input type="search" id="p-search" placeholder="Cari nama / ID…"
+             oninput="applyPFilter()">
+      <!-- Tahap ini hanya rating TWR, jadi filter sektor disembunyikan.
+           Otomatis muncul kembali bila ada lebih dari satu sektor. -->
+      <select id="p-sector" onchange="applyPFilter()" style="display:none">
+        <option value="">Semua sektor</option>
+        <option value="TWR">TWR</option>
+        <option value="APP">APP</option>
+        <option value="ACC">ACC</option>
+      </select>
+      <select id="p-limit" onchange="applyPFilter()">
+        <option value="5">5</option>
+        <option value="10" selected>10</option>
+        <option value="15">15</option>
+        <option value="0">Semua</option>
+      </select>
+    </div>
+    <!-- Hapus massal berlaku untuk seluruh personel agar status lama yang
+         tidak sedang terlihat tidak ikut terkirim ke server. -->
+    <div class="bulk-row">
+      <button class="bulk-btn" onclick="clearAllField('.pl','Cuti')">Hapus Cuti</button>
+      <button class="bulk-btn" onclick="clearAllField('.ppm','Izin')">Hapus Izin</button>
+      <button class="bulk-btn" onclick="clearAllField('.pt','Diklat')">Hapus Diklat</button>
+      <button class="bulk-btn" onclick="clearAllField('.psk','Sakit')">Hapus Sakit</button>
+    </div>
+    <div class="pinfo" id="p-info"></div>
+    <div id="pers-list"></div>
+    <button class="btn btn-sm" id="p-more" style="width:100%;margin-top:6px;display:none"
+            onclick="showMoreP()">Tampilkan lebih banyak</button>
+    <button class="btn btn-add" onclick="addP()">+ Tambah Personel</button>
+    <div style="display:flex;gap:6px;margin-top:6px">
+      <button class="btn btn-sm" style="flex:1" onclick="loadDemo()">Demo Data</button>
+      <button class="btn btn-sm" style="flex:1" onclick="clearP()">Hapus Semua</button>
+    </div>
+  </div>
+
+  <!-- Definisi Shift (editable) -->
+  <div class="sec admin-config">
+    <div class="sec-title">Jam Shift</div>
+    <div class="cst-group" id="shift-group">
+      <div class="cst-head" onclick="this.parentNode.classList.toggle('closed')">
+        DEFINISI SHIFT <span class="chev">▼</span>
+      </div>
+      <div class="cst-body" id="shift-body"></div>
+    </div>
+    <div class="info-box" style="font-size:9.5px">
+      Ubah jam mulai/selesai tiap shift. Titik ungu menandai shift yang
+      masuk <strong>window dinas malam</strong> (ICAO Doc 9966).
+    </div>
+  </div>
+
+  <!-- Constraint (editable dari web) -->
+  <div class="sec admin-config">
+    <div class="sec-title">
+      Nilai Constraint
+      <span style="margin-left:auto;font-family:var(--mono);font-size:9px;color:var(--amber)"
+            id="cst-changed"></span>
+    </div>
+    <div class="cst-actions">
+      <button class="btn btn-sm" style="flex:1" onclick="resetConstraints()">↺ Default Dokumen</button>
+      <button class="btn btn-sm" style="flex:1" onclick="toggleAllGroups()">⇕ Buka/Tutup</button>
+    </div>
+    <div id="cst-list"></div>
+    <div class="info-box" style="font-size:9.5px">
+      Semua angka di atas berasal dari <strong>Dokumen Fatigue Management
+      2025-2029</strong>. Nilai dapat diubah langsung di sini tanpa mengubah
+      kodingan — arahkan kursor ke label untuk melihat rujukan pasalnya.
+    </div>
+  </div>
+
+  <!-- Bobot penalti -->
+  <div class="sec admin-config">
+    <div class="sec-title">Bobot Penalti</div>
+    <div id="wgt-list"></div>
+    <div class="info-box" style="font-size:9.5px">
+      Bobot menentukan seberapa keras HSA menghindari tiap pelanggaran.
+      Hard constraint tetap diprioritaskan di atas soft constraint apa pun
+      bobotnya (seleksi <strong>leksikografis</strong>).
+    </div>
+  </div>
+
+  <!-- Pemilihan Algoritma -->
+  <div class="sec admin-config">
+    <div class="sec-title">Algoritma Optimisasi</div>
+    <div class="fg">
+      <label>Algoritma</label>
+      <select id="algorithm" onchange="onAlgoChange()">
+        <option value="hsa">HSA - Harmony Search Algorithm</option>
+        <option value="ga">GA - Genetic Algorithm (klasik)</option>
+        <option value="nsga2">NSGA-II - Multi-Objective GA</option>
+        <option value="kma">KMA - Komodo Mlipir Algorithm</option>
+        <option value="vns">VNS - Variable Neighborhood Search</option>
+      </select>
+    </div>
+    <div id="algo-desc" style="font-size:11px;color:var(--tx2);margin-top:6px"></div>
+  </div>
+
+  <!-- Parameter khusus NSGA-II -->
+  <div class="sec algo-panel admin-config" id="panel-nsga2" style="display:none">
+    <div class="sec-title">Parameter NSGA-II</div>
+    <div class="row2">
+      <div class="fg"><label>Ukuran Populasi</label>
+        <input type="number" id="nsga-pop" value="12" min="4" max="60"></div>
+      <div class="fg"><label>Tournament k</label>
+        <input type="number" id="nsga-tk" value="2" min="2" max="6"></div>
+    </div>
+    <div class="row2">
+      <div class="fg"><label>Crossover Rate</label>
+        <input type="number" id="nsga-pc" value="0.90" min="0" max="1" step="0.05"></div>
+      <div class="fg"><label>Mutation Rate</label>
+        <input type="number" id="nsga-pm" value="0.10" min="0" max="1" step="0.01"></div>
+    </div>
+  </div>
+
+  <!-- Parameter khusus KMA -->
+  <div class="sec algo-panel admin-config" id="panel-kma" style="display:none">
+    <div class="sec-title">Parameter KMA</div>
+    <div class="row2">
+      <div class="fg"><label>Ukuran Populasi</label>
+        <input type="number" id="kma-pop" value="12" min="5" max="60"></div>
+      <div class="fg"><label>Porsi Big Male (p)</label>
+        <input type="number" id="kma-p" value="0.5" min="0.1" max="0.9" step="0.05"></div>
+    </div>
+    <div class="row2">
+      <div class="fg"><label>Mlipir Rate (d)</label>
+        <input type="number" id="kma-d" value="0.5" min="0.1" max="0.9" step="0.05"></div>
+      <div class="fg"><label>Adaptasi Populasi</label>
+        <select id="kma-adapt"><option value="1">Aktif</option>
+        <option value="0">Nonaktif</option></select></div>
+    </div>
+  </div>
+
+  <!-- Parameter khusus VNS -->
+  <div class="sec algo-panel admin-config" id="panel-vns" style="display:none">
+    <div class="sec-title">Parameter VNS</div>
+    <div class="row2">
+      <div class="fg"><label>k maks (struktur)</label>
+        <input type="number" id="vns-kmax" value="4" min="1" max="8"></div>
+      <div class="fg"><label>Ronde local search</label>
+        <input type="number" id="vns-rounds" value="2" min="1" max="6"></div>
+    </div>
+    <div class="fg"><label>Shake base</label>
+      <input type="number" id="vns-shake" value="0.05" min="0.01" max="0.5" step="0.01"></div>
+  </div>
+
+  <!-- Parameter HSA -->
+  <div class="sec admin-config" id="panel-hsa">
+    <div class="sec-title">Parameter HSA</div>
+    <div class="row2">
+      <div class="fg"><label>HMS (Memory)</label>
+        <input type="number" id="hms" value="12" min="4" max="50"></div>
+      <div class="fg"><label>NI (Iterasi)</label>
+        <input type="number" id="ni"  value="200" min="20" max="2000"></div>
+    </div>
+
+    <div class="fg">
+      <label>HMCR init — <span style="color:var(--tx2)">Memory Rate</span></label>
+      <div class="sl-row">
+        <input type="range" id="hmcr" min=".5" max=".99" step=".01" value=".90"
+               oninput="document.getElementById('hmcr-v').textContent=this.value">
+        <span class="slv" id="hmcr-v">0.90</span>
+      </div>
+    </div>
+    <div class="fg">
+      <label>PAR init — <span style="color:var(--tx2)">Pitch Adjustment</span></label>
+      <div class="sl-row">
+        <input type="range" id="par" min=".05" max=".5" step=".01" value=".35"
+               oninput="document.getElementById('par-v').textContent=this.value">
+        <span class="slv" id="par-v">0.35</span>
+      </div>
+    </div>
+    <div class="fg">
+      <label>Bias shift kurang — <span style="color:var(--tx2)">Random select</span></label>
+      <div class="sl-row">
+        <input type="range" id="bias" min=".1" max=".9" step=".05" value=".55"
+               oninput="document.getElementById('bias-v').textContent=(this.value*100).toFixed(0)+'%'">
+        <span class="slv" id="bias-v">55%</span>
+      </div>
+    </div>
+    <div class="fg">
+      <label>Re-inject setiap — <span style="color:var(--tx2)">iterasi</span></label>
+      <div class="sl-row">
+        <input type="range" id="reinject" min="10" max="100" step="10" value="40"
+               oninput="document.getElementById('ri-v').textContent=this.value">
+        <span class="slv" id="ri-v">40</span>
+      </div>
+    </div>
+
+    <div class="info-box">
+      <strong>HSA</strong> (Geem, Kim & Loganathan, 2001):<br>
+      Setiap slot (personel × hari) memilih antara memori, pitch adjustment,
+      atau random selection. Protected days (wajib libur pasca blok) selalu
+      dipaksa OFF. <strong>full_repair()</strong> dijalankan setelah
+      setiap improvisasi untuk menjamin semua constraint terpenuhi.
+    </div>
+  </div>
+
+  <!-- Dataset demo -->
+  <div class="sec">
+    <div class="sec-title">Dataset Demo</div>
+    <div class="fg">
+      <label>Jumlah personel</label>
+      <select id="demo-size" onchange="loadDemo()">
+        <option value="0">Otomatis (sesuai staffing)</option>
+        <option value="50">50 personel</option>
+        <option value="60">60 personel</option>
+        <option value="70">70 personel</option>
+        <option value="80" selected>80 personel</option>
+        <option value="100">100 personel</option>
+      </select>
+    </div>
+    <div style="font-size:10px;color:var(--tx3);margin-top:6px;line-height:1.5">
+      Makin banyak personel, makin kecil kekurangan staffing
+      (<code>understaffed</code>).
+    </div>
+  </div>
+
+  <!-- Run -->
+  <div class="sec">
+    <button class="btn btn-run" id="run-btn" onclick="startOpt()">
+      ▶ Mulai Optimisasi
+    </button>
+  </div>
+
+</aside>
+
+<!-- ════ CONTENT ════ -->
+<main class="content">
+
+  <div class="status-bar">
+    <div class="sdot" id="sdot"></div>
+    <span class="stxt" id="stxt">Siap. Tambahkan personel lalu klik Mulai Optimisasi.</span>
+    <span class="fpill" id="fpill" style="display:none"></span>
+  </div>
+  <div class="prog-wrap"><div class="prog-fill" id="prog"></div></div>
+
+  <!-- Tabs -->
+  <div class="tabs" id="tabs" style="display:none">
+    <div class="tab active" data-tab="roster" onclick="showTab('roster')">Roster</div>
+    <div class="tab" data-tab="stats" onclick="showTab('stats')">Statistik</div>
+    <div class="tab" data-tab="balance" onclick="showTab('balance')">Distribusi</div>
+    <div class="tab" data-tab="convergence" onclick="showTab('convergence')">Konvergensi</div>
+    <div class="tab" data-tab="violations" onclick="showTab('violations')">Pelanggaran</div>
+    <div class="tab" data-tab="personel" onclick="showTab('personel')">Personel</div>
+  </div>
+
+  <!-- ROSTER TAB -->
+  <div class="tp active" id="tab-roster">
+    <div class="empty" id="empty">
+      <div class="e-title">Roster Belum Dibuat</div>
+      <div class="e-sub">Tambahkan personel, pilih kategori, atur parameter HSA,
+        lalu klik <strong>Mulai Optimisasi</strong>.</div>
+      <div id="logwrap" style="display:none;width:100%;max-width:560px">
+        <div class="logbox" id="logbox"></div>
+      </div>
+    </div>
+    <div id="roster-wrap" style="display:none">
+      <div class="rh">
+        <div><div class="rtitle" id="r-title">Jadwal Roster</div>
+          <div class="rsub" id="r-sub"></div></div>
+        <button class="btn btn-sm" onclick="exportCSV()">⬇ Export CSV</button>
+      </div>
+      <div class="legend" id="legend"></div>
+      <div class="rscroll">
+        <table class="rtbl">
+          <thead id="rthead"></thead>
+          <tbody id="rtbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATS TAB -->
+  <div class="tp" id="tab-stats">
+    <div class="sgrid" id="sgrid"></div>
+    <div id="sdist"></div>
+  </div>
+
+  <!-- BALANCE TAB -->
+  <div class="tp" id="tab-balance">
+    <div class="cbox2">
+      <div class="ctitle">Distribusi Shift per Personel</div>
+      <div id="bal-pers"></div>
+    </div>
+    <div class="cbox2">
+      <div class="ctitle">Staffing Harian per Shift</div>
+      <canvas id="staff-chart" height="220"></canvas>
+    </div>
+  </div>
+
+  <!-- CONVERGENCE TAB -->
+  <div class="tp" id="tab-convergence">
+    <div class="cbox2">
+      <div class="ctitle">Kurva Konvergensi HSA</div>
+      <canvas id="conv-chart" height="280"></canvas>
+    </div>
+    <div id="iter-log"></div>
+  </div>
+
+  <!-- VIOLATIONS TAB -->
+  <div class="tp" id="tab-violations">
+    <div id="viol-wrap"></div>
+  </div>
+
+  <!-- PERSONEL TAB -->
+  <!-- PERBANDINGAN ALGORITMA - mode tersendiri, di luar sistem tab -->
+  <div id="tab-compare" style="display:none">
+    <div id="cmp-empty" class="empty">
+      <div class="e-title">Perbandingan Belum Dijalankan</div>
+      <div class="e-sub" id="cmp-empty-sub">Jalankan seluruh algoritma pada
+        data, constraint, dan jumlah iterasi yang sama.</div>
+      <button class="btn btn-cmp" id="cmp-btn" onclick="startCompare()"
+              style="max-width:320px;margin-top:18px">
+        Bandingkan Algoritma
+      </button>
+      <div style="margin-top:16px;font-size:12px;color:var(--tx3)">
+        Ingin menguji dampak menaikkan soft constraint menjadi hard?
+        <a href="/eksperimen" style="color:var(--acc)">Buka halaman Eksperimen &rarr;</a>
+      </div>
+    </div>
+    <div id="cmp-body" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;
+                  margin-bottom:10px;gap:12px;flex-wrap:wrap">
+        <div class="sec-title" style="margin:0">Ringkasan Perbandingan</div>
+        <button class="btn btn-cmp" onclick="startCompare()"
+                style="width:auto;padding:7px 16px;font-size:12px">
+          ↺ Jalankan Ulang
+        </button>
+      </div>
+      <div id="cmp-cards" class="cmp-grid"></div>
+
+      <div class="sec-title" style="margin:18px 0 10px">Tabel Metrik</div>
+      <div style="overflow-x:auto"><table class="tbl" id="cmp-table"></table></div>
+
+      <div class="sec-title" style="margin:18px 0 10px">Kurva Konvergensi</div>
+      <canvas id="cmp-canvas" style="width:100%;height:320px"></canvas>
+      <div id="cmp-legend" class="cmp-legend"></div>
+
+      <div class="sec-title" style="margin:18px 0 10px">Rincian Pelanggaran</div>
+      <div style="overflow-x:auto"><table class="tbl" id="cmp-viol"></table></div>
+
+      <div id="cmp-note" class="cmp-note"></div>
+    </div>
+  </div>
+
+  <div class="tp" id="tab-personel">
+    <div style="background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rl);overflow:hidden">
+      <table class="dtbl">
+        <thead><tr>
+          <th>ID</th><th>Nama</th><th>Kerja</th><th>Cuti</th>
+          <th>Diklat</th><th>Total Jam</th><th>Beban</th>
+        </tr></thead>
+        <tbody id="pstats"></tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+</div><!-- .main -->
+</div><!-- .shell -->
+
+<div class="auth-modal" id="auth-modal" role="dialog" aria-modal="true"
+     aria-labelledby="auth-title">
+  <form class="auth-card" onsubmit="submitAdminLogin(event)">
+    <h2 id="auth-title">Akses Admin</h2>
+    <p>Masukkan password admin untuk membuka Perbandingan, Eksperimen,
+      parameter, dan bobot penalti.</p>
+    <label for="admin-username">Username admin</label>
+    <input id="admin-username" type="text" autocomplete="username" required>
+    <label for="admin-password" style="margin-top:10px">Password admin</label>
+    <input id="admin-password" type="password" autocomplete="current-password"
+           required>
+    <div class="auth-error" id="auth-error"></div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button type="button" class="btn btn-sm" style="flex:1"
+              onclick="closeAdminLogin()">Batal</button>
+      <button type="submit" class="btn btn-run btn-sm" style="flex:1">Masuk</button>
+    </div>
+  </form>
+</div>
+
+<script>
+// ── STATE ─────────────────────────────────────────────
+const S = {
+  cat:'high', result:null, jobId:null, poll:null,
+  admin:false,
+  schema:null,        // skema constraint dari server
+  shifts:{},          // definisi shift per kategori (editable)
+  pShown:0,           // jumlah kartu personel yang sedang ditampilkan
+  pLimit:null,        // nilai dropdown "tampilkan" yang terakhir dipakai
+};
+
+const CAT = {
+  high:  {s:'5 shift (S1–S5)', d:'6–8 jam (malam ≤10)', c:'5 hari', w:'40 jam', t:'2 jam', ns:5},
+  medium:{s:'2 shift (S1–S2)', d:'9 jam',               c:'6 hari', w:'60 jam', t:'3 jam', ns:2},
+  low:   {s:'1 shift (S1)',    d:'12 jam',              c:'6 hari', w:'60 jam', t:'4 jam', ns:1},
+};
+
+/* Warna WAJIB sama dengan .cell-* di CSS agar legenda, grafik, dan sel
+   roster konsisten. Ubah di kedua tempat bila ingin mengganti palet. */
+const SCOL = {
+  S1:'#0b3d91',S2:'#00767c',S3:'#ffd54a',S4:'#f07818',S5:'#7e3ff2',
+  OFF:'#94a3b8',LEAVE:'#94a3b8',PERMIT:'#0e7490',
+  TRAINING:'#2e7d47',SICK:'#c0392b'
+};
+const CODE_LBL = {OFF:'Libur',LEAVE:'Cuti',PERMIT:'Izin',
+                  TRAINING:'Diklat',SICK:'Sakit'};
+const DAYS7 = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+
+let pCtr = 0;
+
+// ── INIT ──────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', async () => {
+  await loadAdminStatus();
+  await loadSchema();
+  await loadAlgorithms();
+  setCat('high');
+  loadDemo();
+});
+
+async function loadAdminStatus() {
+  try {
+    const r = await fetch('/admin/status');
+    const d = await r.json();
+    S.admin = d.authenticated === true;
+    applyAdminState();
+    if (new URLSearchParams(location.search).get('admin_required') === '1') {
+      openAdminLogin();
+    }
+  } catch (e) {
+    notify('Gagal memeriksa status admin: ' + e.message, 'err');
+  }
+}
+
+function openAdminLogin() {
+  document.getElementById('auth-error').textContent = '';
+  document.getElementById('admin-username').value = '';
+  document.getElementById('admin-password').value = '';
+  document.getElementById('auth-modal').classList.add('open');
+  setTimeout(() => document.getElementById('admin-password').focus(), 0);
+}
+
+function closeAdminLogin() {
+  document.getElementById('auth-modal').classList.remove('open');
+}
+
+async function submitAdminLogin(event) {
+  event.preventDefault();
+  const error = document.getElementById('auth-error');
+  try {
+    const r = await fetch('/admin/login', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        username:document.getElementById('admin-username').value,
+        password:document.getElementById('admin-password').value
+      })
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Login admin gagal.');
+    S.admin = true;
+    applyAdminState();
+    closeAdminLogin();
+    notify('Akses admin aktif.', 'ok');
+  } catch (e) {
+    error.textContent = e.message;
+  }
+}
+
+async function logoutAdmin() {
+  await fetch('/admin/logout', {method:'POST'});
+  S.admin = false;
+  applyAdminState();
+  notify('Akses admin ditutup.', 'info');
+}
+
+function applyAdminState() {
+  document.querySelectorAll('.admin-config').forEach(section => {
+    section.classList.toggle('admin-unlocked', S.admin);
+    section.querySelectorAll('input, select, button').forEach(el => {
+      el.disabled = !S.admin;
+    });
+  });
+  const label = document.getElementById('admin-label');
+  const button = document.getElementById('admin-btn');
+  if (label) label.textContent = S.admin ? 'Keluar Admin' : 'Admin';
+  if (button) {
+    button.classList.toggle('active', S.admin);
+    button.onclick = S.admin ? logoutAdmin : openAdminLogin;
+  }
+}
+
+// ── CATEGORY ──────────────────────────────────────────
+function setCat(c) {
+  S.cat = c;
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.toggle('active', b.dataset.cat===c));
+  updateCatBox();
+  renderShiftEditor();
+}
+
+function updateCatBox() {
+  const c = CAT[S.cat];
+  const ns = (S.shifts[S.cat] || []).length || c.ns;
+  const suffix = S.cat === 'high' ? 'high' :
+                 S.cat === 'medium' || S.cat === 'low' ? 'low_medium' : '';
+  const specs = [
+    {label:'Shift per hari', value:ns + ' shift', tone:''},
+    {label:'Durasi shift', field:'max_shift_' + S.cat, tone:''},
+    {label:'Max hari berturut', field:'max_consecutive_' + suffix, tone:'w'},
+    {label:'Max jam/minggu', field:'max_weekly_hours_' + suffix, tone:'w'},
+    {label:'Jam pemanduan max', field:'max_tip_' + S.cat, tone:''},
+    {label:'Min personel/shift', field:'min_controllers_per_shift', tone:'g'},
+    {label:'Jeda antar shift', field:'min_rest_between_shifts', tone:'g'},
+  ];
+  const box = document.getElementById('constraint-summary');
+  if (box) {
+    box.innerHTML = specs.map(spec => {
+      const value = spec.field ? formatConstraintSummary(spec.field) : spec.value;
+      const unit = spec.field ? (constraintSpec(spec.field) || {}).unit || '' : '';
+      return '<div class="cr"><span class="ck">' + spec.label + '</span>' +
+        '<span class="cv ' + spec.tone + '">' + value + ' ' + unit + '</span></div>';
+    }).join('');
+  }
+  const minC = constraintValue('min_controllers_per_shift', 3);
+  const secs = new Set([...document.querySelectorAll('.pcard')]
+                 .map(x => (x.querySelector('.psec') || {}).value || 'TWR'));
+  document.getElementById('min-n').textContent = ns * minC * Math.max(1, secs.size);
+}
+
+function constraintSpec(field) {
+  return (S.schema && S.schema.constraints || []).find(c => c.field === field);
+}
+
+function constraintValue(field, fallback) {
+  const input = document.querySelector('.cst-in[data-field="' + field + '"]');
+  if (input && input.value !== '') {
+    const value = Number(input.value);
+    if (Number.isFinite(value)) return value;
+  }
+  const spec = constraintSpec(field);
+  return spec && Number.isFinite(Number(spec.default)) ? Number(spec.default) : fallback;
+}
+
+function formatConstraintSummary(field) {
+  const value = constraintValue(field, 0);
+  return Number.isInteger(value) ? String(value) : String(value).replace(/\.?0+$/, '');
+}
+
+/* ══════════════════════════════════════════════════════
+   CONSTRAINT EDITOR
+   Form dibangun OTOMATIS dari /api/constraints/schema,
+   sehingga menambah constraint cukup di core/config.py
+   tanpa menyentuh HTML ini.
+   ══════════════════════════════════════════════════════ */
+
+function esc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[ch]));
+}
+
+async function loadSchema() {
+  try {
+    const r = await fetch('/api/constraints/schema');
+    S.schema = await r.json();
+    S.shifts = JSON.parse(JSON.stringify(S.schema.shifts || {}));
+    renderConstraints();
+    renderWeights();
+    renderShiftEditor();
+  } catch (e) {
+    notify('Gagal memuat skema constraint: ' + e.message, 'err');
+  }
+}
+
+function renderConstraints() {
+  const box = document.getElementById('cst-list');
+  if (!box || !S.schema) return;
+
+  const groups = {};
+  S.schema.constraints.forEach(c => {
+    (groups[c.group] = groups[c.group] || []).push(c);
+  });
+
+  box.innerHTML = Object.entries(groups).map(([g, items], gi) => (
+    '<div class="cst-group' + (gi > 1 ? ' closed' : '') + '">' +
+      '<div class="cst-head" onclick="this.parentNode.classList.toggle(\'closed\')">' +
+        esc(g) + ' <span class="chev">&#9660;</span>' +
+      '</div>' +
+      '<div class="cst-body">' +
+        items.map(c => (
+          '<div class="cst-row">' +
+            '<div class="cst-lbl" title="' + esc(c.ref || '') + '">' +
+              esc(c.label) + ' <span class="unit">(' + esc(c.unit) + ')</span>' +
+              '<span class="kind kind-' + c.kind + '">' + c.kind.toUpperCase() + '</span>' +
+            '</div>' +
+            '<input type="number" class="cst-in" data-field="' + c.field + '"' +
+              ' data-default="' + c.default + '" min="' + c.min + '"' +
+              ' max="' + c.max + '" step="' + c.step + '" value="' + c.default + '"' +
+              ' oninput="onConstraintInput(this)">' +
+          '</div>'
+        )).join('') +
+      '</div>' +
+    '</div>'
+  )).join('');
+  updateChangedCount();
+  applyAdminState();
+}
+
+function renderWeights() {
+  const box = document.getElementById('wgt-list');
+  if (!box || !S.schema) return;
+  box.innerHTML =
+    '<div class="cst-group closed">' +
+      '<div class="cst-head" onclick="this.parentNode.classList.toggle(\'closed\')">' +
+        'BOBOT PENALTI <span class="chev">&#9660;</span>' +
+      '</div>' +
+      '<div class="cst-body">' +
+        (S.schema.weights || []).map(w => (
+          '<div class="cst-row">' +
+            '<div class="cst-lbl">' + esc(w.label) +
+              '<span class="kind kind-' + w.kind + '">' + w.kind.toUpperCase() + '</span>' +
+            '</div>' +
+            '<input type="number" class="wgt-in" data-field="' + w.field + '"' +
+              ' data-default="' + w.default + '" min="0" max="500" step="1"' +
+              ' value="' + w.default + '" oninput="onConstraintInput(this)">' +
+          '</div>'
+        )).join('') +
+      '</div>' +
+    '</div>';
+  applyAdminState();
+}
+
+function renderShiftEditor() {
+  const box = document.getElementById('shift-body');
+  if (!box) return;
+  const list = (S.shifts || {})[S.cat] || [];
+  box.innerHTML =
+    '<div class="shift-row" style="font-size:9px;color:var(--tx3);font-family:var(--mono)">' +
+      '<span>ID</span><span>Mulai</span><span>Selesai</span><span>M</span></div>' +
+    list.map((s, i) => (
+      '<div class="shift-row">' +
+        '<span class="sid">' + esc(s.id) + '</span>' +
+        '<input type="number" step="0.5" min="0" max="24" value="' + s.start + '"' +
+          ' data-si="' + i + '" data-k="start" oninput="onShiftInput(this)">' +
+        '<input type="number" step="0.5" min="0" max="24" value="' + s.end + '"' +
+          ' data-si="' + i + '" data-k="end" oninput="onShiftInput(this)">' +
+        '<div class="nightdot' + (isNightShift(s) ? ' on' : '') + '" title="' +
+          (isNightShift(s) ? 'Dinas malam' : 'Bukan dinas malam') + '"></div>' +
+      '</div>'
+    )).join('');
+  applyAdminState();
+}
+
+/* Shift dianggap malam bila menyentuh window malam ICAO Doc 9966. */
+function isNightShift(s) {
+  const ws = getConstraint('night_window_start', 1.5);
+  const we = getConstraint('night_window_end',   5.5);
+  const segs = (s.end > s.start) ? [[s.start, s.end]] : [[s.start, 24], [0, s.end]];
+  return segs.some(seg => seg[0] < we && seg[1] > ws);
+}
+
+function onShiftInput(el) {
+  const i = +el.dataset.si, k = el.dataset.k, v = parseFloat(el.value);
+  if (isNaN(v) || !S.shifts[S.cat] || !S.shifts[S.cat][i]) return;
+  S.shifts[S.cat][i][k] = v;
+  S.shifts[S.cat][i].is_night = isNightShift(S.shifts[S.cat][i]);
+  renderShiftEditor();
+}
+
+function onConstraintInput(el) {
+  const def = parseFloat(el.dataset.default), cur = parseFloat(el.value);
+  el.classList.toggle('changed', !isNaN(cur) && cur !== def);
+  updateChangedCount();
+  if (el.classList.contains('cst-in')) { renderShiftEditor(); updateCatBox(); }
+}
+
+function updateChangedCount() {
+  const n  = document.querySelectorAll('.cst-in.changed, .wgt-in.changed').length;
+  const el = document.getElementById('cst-changed');
+  if (el) el.textContent = n ? (n + ' diubah') : '';
+}
+
+function getConstraint(field, fallback) {
+  const el = document.querySelector('.cst-in[data-field="' + field + '"]');
+  if (!el) return fallback;
+  const v = parseFloat(el.value);
+  return isNaN(v) ? fallback : v;
+}
+
+const ALGO_DESC = {
+  hsa:     'Metaheuristik berbasis improvisasi musik. Baseline penelitian.',
+  ga:      'Algoritma genetika klasik: seleksi turnamen, crossover, mutasi, elitisme. Operator genetiknya identik dengan NSGA-II sehingga pasangan ini mengukur efek seleksi multi-objective.',
+  nsga2:   'Multi-objective: hard violation dan soft penalty dioptimalkan bersamaan, menghasilkan Pareto front.',
+  kma:     'Populasi dibagi big male / female / small male dengan gerakan HILE, MIME, dan mlipir (LIHE).',
+  vns:     'Pencarian berbasis trajektori: satu solusi ditelusuri lewat empat struktur ketetanggaan yang membesar bertahap. Satu-satunya pembanding non-populasi.',
+};
+
+/* Tampilkan panel parameter sesuai algoritma yang dipilih. */
+function onAlgoChange() {
+  const a = document.getElementById('algorithm').value;
+  document.getElementById('algo-desc').textContent = ALGO_DESC[a] || '';
+
+  // HSA memakai parameter HSA
+  document.getElementById('panel-hsa').style.display =
+    (a === 'hsa') ? '' : 'none';
+  // GA dan NSGA-II berbagi panel parameter karena operatornya sama
+  document.getElementById('panel-nsga2').style.display =
+    (a === 'nsga2' || a === 'ga') ? '' : 'none';
+  document.getElementById('panel-kma').style.display   = (a === 'kma')   ? '' : 'none';
+  document.getElementById('panel-vns').style.display   = (a === 'vns')   ? '' : 'none';
+}
+
+/* Kumpulkan parameter sesuai algoritma aktif. NI selalu ikut. */
+function collectAlgoParams() {
+  const a = document.getElementById('algorithm').value;
+  const gv = id => document.getElementById(id);
+  const p = { ni: parseInt(gv('ni').value) };
+
+  if (a === 'hsa') {
+    p.hms      = parseInt(gv('hms').value);
+    p.hmcr     = parseFloat(gv('hmcr').value);
+    p.par      = parseFloat(gv('par').value);
+    p.bias     = parseFloat(gv('bias').value);
+    p.reinject = parseInt(gv('reinject').value);
+  }
+  if (a === 'ga' || a === 'nsga2') {
+    p.pop_size       = parseInt(gv('nsga-pop').value);
+    p.tournament_k   = parseInt(gv('nsga-tk').value);
+    p.crossover_rate = parseFloat(gv('nsga-pc').value);
+    p.mutation_rate  = parseFloat(gv('nsga-pm').value);
+  }
+  if (a === 'vns') {
+    p.vns_kmax   = parseInt(gv('vns-kmax').value);
+    p.vns_rounds = parseInt(gv('vns-rounds').value);
+    p.shake_base = parseFloat(gv('vns-shake').value);
+  }
+  if (a === 'kma') {
+    p.pop_size    = parseInt(gv('kma-pop').value);
+    p.big_portion = parseFloat(gv('kma-p').value);
+    p.mlipir_rate = parseFloat(gv('kma-d').value);
+    p.adapt_pop   = parseInt(gv('kma-adapt').value);
+  }
+  return p;
+}
+
+let ALGO_COUNT = 0;
+
+async function loadAlgorithms() {
+  try {
+    const r = await fetch('/api/algorithms');
+    const d = await r.json();
+
+    // Teks perbandingan dibangun dari daftar algoritma yang benar-benar
+    // tersedia di server, sehingga tidak perlu diperbarui manual setiap
+    // kali ada algoritma baru.
+    const names = (d.algorithms || []).map(a => a.name);
+    ALGO_COUNT = names.length;
+    const sub = document.getElementById('cmp-empty-sub');
+    if (sub && names.length) {
+      sub.innerHTML =
+        `Jalankan <b>${names.length} algoritma</b> (${names.join(', ')}) pada `
+        + 'data, constraint, dan jumlah iterasi yang sama.<br>'
+        + `Butuh waktu sekitar ${names.length}x lebih lama dari satu algoritma.`;
+    }
+  } catch(e) { /* daftar algoritma tetap memakai pilihan bawaan */ }
+  onAlgoChange();
+}
+
+const CMP_COLORS = {
+  'hsa':'#3b82f6', 'ga':'#ef4444', 'nsga2':'#f59e0b',
+  'kma':'#10b981', 'vns':'#06b6d4'
+};
+
+/* Jalankan seluruh algoritma pada data yang sama. */
+async function startCompare() {
+  if (!S.admin) { openAdminLogin(); return; }
+  const pers = getPData();
+  const days = parseInt(document.getElementById('days').value);
+
+  // Validasi jumlah personel dilakukan di sisi klien memakai aturan yang
+  // sama dengan server, agar pengguna langsung tahu kekurangannya tanpa
+  // harus menunggu seluruh algoritma gagal satu per satu.
+  const nShift = (S.shifts[S.cat] || []).length || CAT[S.cat].ns;
+  const nSec   = new Set(pers.map(p => p.sector)).size || 1;
+  const minN   = nShift * getConstraint('min_controllers_per_shift', 3) * nSec;
+  if (pers.length < minN) {
+    notify(`Butuh min ${minN} personel untuk ${S.cat.toUpperCase()} `
+         + `(${nShift} shift x ${getConstraint('min_controllers_per_shift',3)} x ${nSec} sektor). `
+         + `Sekarang: ${pers.length}`, 'err');
+    return;
+  }
+  const btn  = document.getElementById('cmp-btn');
+  const rbtn = document.getElementById('run-btn');
+  btn.disabled = true; rbtn.disabled = true;
+  btn.textContent = 'Membandingkan...';
+
+  setMode('compare');
+  setStatus('run',
+    `Menjalankan perbandingan ${ALGO_COUNT || ''} algoritma...`.replace('  ',' '),0);
+
+  const payload = {
+    category: S.cat, days, personnel: pers,
+    month:       document.getElementById('month').value,
+    constraints: collectConstraints(),
+    weights:     collectWeights(),
+    shifts:      S.shifts[S.cat] || [],
+    algo_params: collectAlgoParams()
+  };
+
+  try {
+    const r = await fetch('/api/compare',{method:'POST',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    S.jobId = d.job_id;
+    addLog('Perbandingan dimulai: ' + d.algorithms.join(', '),'info');
+    pollCompare();
+  } catch(e) {
+    setStatus('err','Error: ' + e.message,0);
+    btn.disabled=false; rbtn.disabled=false;
+    btn.textContent='Bandingkan Algoritma';
+    notify(e.message,'err');
+  }
+}
+
+/* Job tidak dikenal server. Daftar job disimpan di memori, sehingga
+   hilang setiap kali server restart - misalnya saat kode diubah dengan
+   Flask debug mode aktif. Hentikan polling dan beri tahu pengguna,
+   daripada menunggu tanpa akhir. */
+function jobLost(what) {
+  if (S.poll) { clearInterval(S.poll); S.poll = null; }
+  S.jobId = null;
+  const msg = (what || 'Proses') + ' terputus: server restart sehingga data '
+            + 'job hilang. Silakan jalankan ulang.';
+  setStatus('err', msg, 0);
+  addLog(msg, 'warn');
+  notify('Job hilang - server restart. Jalankan ulang.', 'err');
+
+  ['run-btn', 'cmp-btn'].forEach(id => {
+    const b = document.getElementById(id);
+    if (b) b.disabled = false;
+  });
+  const rb = document.getElementById('run-btn');
+  if (rb) rb.textContent = '\u25B6 Mulai Optimisasi';
+  const cb = document.getElementById('cmp-btn');
+  if (cb) cb.textContent = 'Bandingkan Algoritma';
+}
+
+async function pollCompare() {
+  if (!S.jobId) return;
+  try {
+    const r = await fetch('/api/job/' + S.jobId);
+    if (r.status === 404) { jobLost('Perbandingan'); return; }
+    const d = await r.json();
+
+    if (d.status === 'running') {
+      const cur = d.current ? ' \u2014 ' + d.current : '';
+      setStatus('run','Membandingkan algoritma' + cur, d.progress);
+      (d.log || []).forEach(l => {
+        if (l.phase === 'done' && !S._logged?.[l.algorithm]) {
+          S._logged = S._logged || {};
+          S._logged[l.algorithm] = 1;
+          addLog(`${l.algorithm}: fitness=${l.fitness} hard=${l.hard} soft=${l.soft} (${l.elapsed}s)`,'ok');
+        }
+      });
+      setTimeout(pollCompare, 1200);
+      return;
+    }
+
+    const btn = document.getElementById('cmp-btn');
+    const rbtn = document.getElementById('run-btn');
+    btn.disabled=false; rbtn.disabled=false;
+    btn.textContent='Bandingkan Algoritma';
+    S._logged = {};
+
+    if (d.status === 'error') {
+      setStatus('err','Error: ' + d.error, 0);
+      notify(d.error,'err');
+      return;
+    }
+
+    S.compare = d.result;
+    setStatus('ok','Perbandingan selesai', 100);
+    renderCompare(d.result);
+    notify('Perbandingan selesai','ok');
+  } catch(e) {
+    setTimeout(pollCompare, 2000);
+  }
+}
+
+/* Render seluruh isi tab perbandingan. */
+function renderCompare(res) {
+  document.getElementById('cmp-empty').style.display='none';
+  document.getElementById('cmp-body').style.display='';
+
+  const items = res.comparisons.slice().sort((a,b)=>a.rank-b.rank);
+
+  // --- kartu ringkasan ---
+  document.getElementById('cmp-cards').innerHTML = items.map(e => `
+    <div class="cmp-card ${e.rank===1?'win':''}">
+      <div class="cmp-rank">PERINGKAT ${e.rank}${e.rank===1?' \u2014 TERBAIK':''}</div>
+      <div class="cmp-name" style="color:${CMP_COLORS[e.key]||'var(--tx)'}">${e.name}</div>
+      <div class="cmp-row"><span>Fitness</span><b>${(e.fitness*100).toFixed(2)}%</b></div>
+      <div class="cmp-row"><span>Hard violation</span>
+        <b style="color:${e.hard===0?'#22c55e':'#ef4444'}">${e.hard}</b></div>
+      <div class="cmp-row"><span>Soft violation</span><b>${e.soft}</b></div>
+      <div class="cmp-row"><span>Konvergen iterasi</span><b>${e.converged_at}</b></div>
+      <div class="cmp-row"><span>Waktu</span><b>${e.elapsed}s</b></div>
+    </div>`).join('');
+
+  // --- tabel metrik ---
+  const rows = [
+    ['Fitness (%)',        e => (e.fitness*100).toFixed(2)],
+    ['Hard violation',     e => e.hard],
+    ['Soft violation',     e => e.soft],
+    ['Iterasi konvergensi',e => e.converged_at],
+    ['Total iterasi',      e => e.iterations],
+    ['Waktu (detik)',      e => e.elapsed],
+    ['Jam kerja maks',     e => e.max_hours],
+  ];
+  // Nilai terbaik tiap baris ditebalkan. Untuk waktu, hard, dan soft
+  // yang terbaik adalah nilai TERKECIL; untuk fitness yang TERBESAR.
+  const lowerBetter = {1:1, 2:1, 3:1, 5:1};
+  let html = '<tr><th>Metrik</th>' +
+    items.map(e=>`<th style="color:${CMP_COLORS[e.key]}">${e.name}</th>`).join('') + '</tr>';
+  rows.forEach(([label, fn], ri) => {
+    const vals = items.map(fn).map(Number);
+    const best = lowerBetter[ri] ? Math.min(...vals) : Math.max(...vals);
+    html += `<tr><td>${label}</td>` + items.map((e,i)=>{
+      const v = fn(e);
+      return `<td>${Number(vals[i])===best?`<b>${v}</b>`:v}</td>`;
+    }).join('') + '</tr>';
+  });
+  document.getElementById('cmp-table').innerHTML = html;
+
+  // --- rincian pelanggaran ---
+  const hkeys = Object.keys(items[0].hard_detail||{});
+  const skeys = Object.keys(items[0].soft_detail||{});
+  let vh = '<tr><th>Constraint</th><th>Jenis</th>' +
+    items.map(e=>`<th style="color:${CMP_COLORS[e.key]}">${e.name}</th>`).join('') + '</tr>';
+  hkeys.forEach(k => {
+    vh += `<tr><td>${k}</td><td style="text-align:left;color:#ef4444">HARD</td>` +
+      items.map(e=>`<td>${e.hard_detail[k]||0}</td>`).join('') + '</tr>';
+  });
+  skeys.forEach(k => {
+    vh += `<tr><td>${k}</td><td style="text-align:left;color:#f59e0b">soft</td>` +
+      items.map(e=>`<td>${e.soft_detail[k]||0}</td>`).join('') + '</tr>';
+  });
+  document.getElementById('cmp-viol').innerHTML = vh;
+
+  // --- legenda + kurva ---
+  document.getElementById('cmp-legend').innerHTML = items.map(e =>
+    `<span><i style="background:${CMP_COLORS[e.key]}"></i>${e.name}</span>`).join('');
+  setTimeout(()=>renderCompareChart(res), 50);
+
+  // --- catatan metodologis ---
+  const best = items[0];
+  const und = best.soft_detail?.understaffed || 0;
+  const pct = best.soft ? Math.round(und / best.soft * 100) : 0;
+  document.getElementById('cmp-note').innerHTML =
+    `<strong>Catatan.</strong> Peringkat memakai kriteria lexicographic: hard violation
+     lebih dulu, lalu soft violation, baru fitness \u2014 sehingga solusi yang legal
+     selalu menang atas solusi yang sekadar nyaman.
+     ${und ? `Pada ${best.name}, <b>${pct}%</b> pelanggaran soft berasal dari
+     <code>understaffed</code>, yaitu shift yang terisi di atas batas minimum legal
+     namun di bawah jumlah ideal. Ini menandakan keterbatasan jumlah personel,
+     bukan kegagalan algoritma.` : ''}
+     <br><br>Hasil di atas adalah <b>satu run per algoritma</b>. Untuk data publikasi
+     yang memerlukan uji signifikansi statistik, jalankan
+     <code>python bench.py --runs 30 --ni 400</code>.`;
+}
+
+/* Gambar kurva konvergensi seluruh algoritma dalam satu grafik. */
+function renderCompareChart(res) {
+  const cv = document.getElementById('cmp-canvas');
+  if (!cv) return;
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = 320;
+  cv.width = W*dpr; cv.height = H*dpr;
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,W,H);
+
+  const items = res.comparisons;
+  const maxLen = Math.max(...items.map(e=>e.convergence.length));
+  let lo = Infinity, hi = -Infinity;
+  items.forEach(e=>e.convergence.forEach(v=>{ lo=Math.min(lo,v); hi=Math.max(hi,v); }));
+  if (!isFinite(lo)) return;
+  const pad = (hi-lo)*0.08 || 0.01;
+  lo -= pad; hi += pad;
+
+  const L=52, R=14, T=14, B=30;
+  const px = i => L + (W-L-R) * (maxLen<=1 ? 0 : i/(maxLen-1));
+  const py = v => T + (H-T-B) * (1 - (v-lo)/(hi-lo || 1));
+
+  // grid + sumbu Y
+  ctx.strokeStyle='rgba(128,128,128,.18)'; ctx.lineWidth=1;
+  ctx.fillStyle='rgba(128,128,128,.75)'; ctx.font='10px monospace';
+  ctx.textAlign='right';
+  for (let i=0;i<=4;i++){
+    const v = lo + (hi-lo)*i/4, y = py(v);
+    ctx.beginPath(); ctx.moveTo(L,y); ctx.lineTo(W-R,y); ctx.stroke();
+    ctx.fillText((v*100).toFixed(1)+'%', L-6, y+3);
+  }
+  ctx.textAlign='center';
+  ctx.fillText('iterasi', (L+W-R)/2, H-8);
+
+  // kurva tiap algoritma
+  items.forEach(e => {
+    ctx.strokeStyle = CMP_COLORS[e.key] || '#888';
+    ctx.lineWidth = 2; ctx.beginPath();
+    e.convergence.forEach((v,i)=>{
+      const x=px(i), y=py(v);
+      i ? ctx.lineTo(x,y) : ctx.moveTo(x,y);
+    });
+    ctx.stroke();
+  });
+}
+
+function collectConstraints() {
+  const out = {};
+  document.querySelectorAll('.cst-in').forEach(el => {
+    const v = parseFloat(el.value);
+    if (!isNaN(v)) out[el.dataset.field] = v;
+  });
+  return out;
+}
+
+function collectWeights() {
+  const out = {};
+  document.querySelectorAll('.wgt-in').forEach(el => {
+    const v = parseFloat(el.value);
+    if (!isNaN(v)) out[el.dataset.field] = v;
+  });
+  return out;
+}
+
+function resetConstraints() {
+  document.querySelectorAll('.cst-in, .wgt-in').forEach(el => {
+    el.value = el.dataset.default;
+    el.classList.remove('changed');
+  });
+  if (S.schema) S.shifts = JSON.parse(JSON.stringify(S.schema.shifts || {}));
+  renderShiftEditor();
+  updateChangedCount();
+  updateCatBox();
+  notify('Constraint dikembalikan ke nilai dokumen Fatigue Management', 'inf');
+}
+
+function toggleAllGroups() {
+  const gs = document.querySelectorAll('#cst-list .cst-group');
+  const anyOpen = [...gs].some(g => !g.classList.contains('closed'));
+  gs.forEach(g => g.classList.toggle('closed', anyOpen));
+}
+
+// ── PERSONNEL ─────────────────────────────────────────
+function addP(d={}) {
+  pCtr++;
+  const id   = d.id   || `ATC${String(pCtr).padStart(2,'0')}`;
+  const name = d.name || '';
+  const ini  = id.slice(-2);
+  const sec  = d.sector || (d.ratings||['TWR'])[0] || 'TWR';
+  const card = document.createElement('div');
+  card.className = 'pcard'; card.dataset.pid = id;
+  card.innerHTML = `
+    <button class="rm-btn" onclick="this.closest('.pcard').remove();updPC()">×</button>
+    <div class="ph">
+      <div class="pav">${ini}</div>
+      <div><div class="pnm">${name||'Personel Baru'}</div><div class="pid">${id}</div></div>
+    </div>
+    <div class="pdet">
+      <div class="pf" style="grid-column:1/-1">
+        <label>Nama</label>
+        <input class="pn" type="text" value="${name}" placeholder="Nama lengkap"
+          oninput="this.closest('.pcard').querySelector('.pnm').textContent=this.value||'Personel Baru';applyPFilter()">
+      </div>
+      <div class="pf"><label>ID</label><input class="pi" type="text" value="${id}"></div>
+      <div class="pf"><label>Sektor</label>
+        <select class="psec" onchange="updateCatBox()">
+          <option value="TWR"${sec==='TWR'?' selected':''}>TWR</option>
+          <option value="APP"${sec==='APP'?' selected':''}>APP</option>
+          <option value="ACC"${sec==='ACC'?' selected':''}>ACC</option>
+        </select>
+      </div>
+      <div class="pf" style="grid-column:1/-1"><label>Rating</label>
+        <input class="pr" type="text" value="${(d.ratings||[sec]).join(',')}" placeholder="TWR,APP">
+      </div>
+      <div class="pf"><label>Cuti (tgl) &mdash; min ${minLeave()} hari
+        <button class="clr-btn" title="Hapus semua cuti personel ini"
+                onclick="clearField(this,'.pl')">&times;</button></label>
+        <input class="pl" type="text" value="${(d.leave_days||[]).join(',')}"
+               placeholder="5,6,7" oninput="syncClearBtns(this)">
+      </div>
+      <div class="pf"><label>Izin (tgl) &mdash; min ${minPermit()} hari
+        <button class="clr-btn" title="Hapus semua izin personel ini"
+                onclick="clearField(this,'.ppm')">&times;</button></label>
+        <input class="ppm" type="text" value="${(d.permit_days||[]).join(',')}"
+               placeholder="15" oninput="syncClearBtns(this)">
+      </div>
+      <div class="pf"><label>Diklat (tgl)
+        <button class="clr-btn" title="Hapus semua diklat personel ini"
+                onclick="clearField(this,'.pt')">&times;</button></label>
+        <input class="pt" type="text" value="${(d.training_days||[]).join(',')}"
+               placeholder="20,21" oninput="syncClearBtns(this)">
+      </div>
+      <div class="pf"><label>Sakit (tgl)
+        <button class="clr-btn" title="Hapus semua sakit personel ini"
+                onclick="clearField(this,'.psk')">&times;</button></label>
+        <input class="psk" type="text" value="${(d.sick_days||[]).join(',')}"
+               placeholder="" oninput="syncClearBtns(this)">
+      </div>
+    </div>`;
+  document.getElementById('pers-list').appendChild(card);
+  updPC();
+}
+
+function clearP() {
+  document.getElementById('pers-list').innerHTML='';
+  pCtr=0; S.pShown=0; updPC();
+}
+
+function updPC() {
+  document.getElementById('pcount').textContent =
+    document.querySelectorAll('.pcard').length + ' orang';
+  applyPFilter();
+  syncClearBtns();
+}
+
+/* ══════════════════════════════════════════════════════
+   FILTER DAFTAR PERSONEL
+   Hanya memengaruhi TAMPILAN. getPData() tetap membaca
+   seluruh kartu, sehingga personel yang tersembunyi tetap
+   ikut dijadwalkan.
+   ══════════════════════════════════════════════════════ */
+
+function applyPFilter() {
+  const cards = [...document.querySelectorAll('.pcard')];
+  const q     = (document.getElementById('p-search')?.value || '').trim().toLowerCase();
+  const secEl = document.getElementById('p-sector');
+  const limit = parseInt(document.getElementById('p-limit')?.value ?? '10');
+
+  // Filter sektor hanya berguna bila memang ada lebih dari satu sektor.
+  // Tahap ini seluruh personel ber-rating TWR, jadi kontrolnya disembunyikan.
+  const daftarSektor = new Set(cards.map(c => c.querySelector('.psec')?.value || 'TWR'));
+  const multiSektor  = daftarSektor.size > 1;
+  if (secEl) {
+    secEl.style.display = multiSektor ? '' : 'none';
+    if (!multiSektor) secEl.value = '';
+    const bar = secEl.closest('.pfilter');
+    if (bar) bar.style.gridTemplateColumns = multiSektor
+      ? '1fr 74px 62px' : '1fr 62px';
+  }
+  const sec = multiSektor ? (secEl?.value || '') : '';
+
+  // Batas tampil mengikuti pilihan dropdown. S.pShown hanya bertambah lewat
+  // tombol "Tampilkan lebih banyak"; mengganti dropdown mengembalikannya ke
+  // nilai limit yang baru (naik MAUPUN turun).
+  if (S.pLimit !== limit) { S.pLimit = limit; S.pShown = limit; }
+  if (!S.pShown) S.pShown = limit;
+  const cap = limit === 0 ? Infinity : S.pShown;
+
+  let cocok = 0, tampil = 0;
+  cards.forEach(c => {
+    const id   = (c.querySelector('.pi')?.value  || '').toLowerCase();
+    const nama = (c.querySelector('.pn')?.value  || '').toLowerCase();
+    const sk   = (c.querySelector('.psec')?.value || '');
+    const lolos = (!q || id.includes(q) || nama.includes(q)) && (!sec || sk === sec);
+
+    if (!lolos) { c.classList.add('hidden'); return; }
+    cocok++;
+    if (tampil < cap) { c.classList.remove('hidden'); tampil++; }
+    else              { c.classList.add('hidden'); }
+  });
+
+  const info = document.getElementById('p-info');
+  if (info) {
+    info.textContent = cards.length
+      ? `menampilkan ${tampil} dari ${cocok}` +
+        (cocok !== cards.length ? ` (total ${cards.length})` : '')
+      : '';
+  }
+
+  const more = document.getElementById('p-more');
+  if (more) {
+    const sisa = cocok - tampil;
+    more.style.display = sisa > 0 ? 'flex' : 'none';
+    if (sisa > 0) more.textContent = `Tampilkan ${Math.min(sisa, limit || sisa)} lagi (sisa ${sisa})`;
+  }
+}
+
+function showMoreP() {
+  const limit = parseInt(document.getElementById('p-limit')?.value ?? '10');
+  S.pShown = (S.pShown || limit) + (limit || 10);
+  applyPFilter();
+}
+
+/* ══════════════════════════════════════════════════════
+   HAPUS ISIAN CUTI / IZIN / DIKLAT / SAKIT
+   ══════════════════════════════════════════════════════ */
+
+/* Hapus satu field pada satu personel. */
+function clearField(btn, sel) {
+  const card = btn.closest('.pcard');
+  const inp  = card?.querySelector(sel);
+  if (!inp || !inp.value.trim()) return;
+  inp.value = '';
+  syncClearBtns(inp);
+}
+
+/*
+ * Hapus satu jenis isian untuk SEMUA personel.
+ * Filter hanya mengatur tampilan; data personel yang tersembunyi tetap
+ * ikut dikirim saat optimisasi.
+ */
+function clearAllField(sel, nama) {
+  const kartu = [...document.querySelectorAll('.pcard')];
+  const terisi = kartu.filter(c => (c.querySelector(sel)?.value || '').trim());
+
+  if (!terisi.length) {
+    notify(`Tidak ada data ${nama} pada personel`, 'inf');
+    return;
+  }
+  if (!confirm(`Hapus seluruh data ${nama} pada ${terisi.length} personel?\n\n`
+             + `Tindakan ini tidak bisa dibatalkan.`)) return;
+
+  terisi.forEach(c => { const i = c.querySelector(sel); if (i) i.value = ''; });
+  syncClearBtns();
+  notify(`Data ${nama} dihapus dari ${terisi.length} personel`, 'ok');
+}
+
+/* Nonaktifkan tombol × bila field-nya memang sudah kosong. */
+function syncClearBtns(scope) {
+  const kartu = scope ? [scope.closest('.pcard')]
+                      : [...document.querySelectorAll('.pcard')];
+  kartu.filter(Boolean).forEach(c => {
+    [['.pl', 0], ['.ppm', 1], ['.pt', 2], ['.psk', 3]].forEach(([sel]) => {
+      const inp = c.querySelector(sel);
+      const btn = inp?.closest('.pf')?.querySelector('.clr-btn');
+      if (btn) btn.disabled = !(inp.value || '').trim();
+    });
+  });
+}
+
+function minLeave()  { return getConstraint('min_leave_block', 2); }
+function minPermit() { return getConstraint('min_permit_block', 1); }
+
+const nums = el => (el ? el.value : '').split(',')
+  .map(v => parseInt(v)).filter(v => !isNaN(v));
+
+function getPData() {
+  return [...document.querySelectorAll('.pcard')].map(c => ({
+    id:            c.querySelector('.pi').value.trim(),
+    name:          c.querySelector('.pn').value.trim() || 'Unknown',
+    sector:        (c.querySelector('.psec') || {}).value || 'TWR',
+    ratings:       c.querySelector('.pr').value.split(',').map(v=>v.trim()).filter(Boolean),
+    leave_days:    nums(c.querySelector('.pl')),
+    permit_days:   nums(c.querySelector('.ppm')),
+    training_days: nums(c.querySelector('.pt')),
+    sick_days:     nums(c.querySelector('.psk')),
+  }));
+}
+
+/*
+ * Validasi tanggal cuti/izin SEBELUM roster dibuat.
+ * Cuti harus diambil dalam blok minimal N hari berturut-turut,
+ * izin minimal M hari (lihat constraint min_leave_block / min_permit_block).
+ */
+function checkLeaveBlocks(pers) {
+  const need = {leave_days: minLeave(), permit_days: minPermit()};
+  const label = {leave_days: 'Cuti', permit_days: 'Izin'};
+  const bad = [];
+  pers.forEach(p => {
+    Object.keys(need).forEach(key => {
+      const days = [...new Set(p[key])].sort((a,b) => a-b);
+      let i = 0;
+      while (i < days.length) {
+        let j = i;
+        while (j + 1 < days.length && days[j+1] === days[j] + 1) j++;
+        const run = j - i + 1;
+        if (run < need[key]) {
+          bad.push(`${p.id}: ${label[key]} tgl ${days.slice(i,j+1).join(',')} `
+                 + `hanya ${run} hari (min ${need[key]})`);
+        }
+        i = j + 1;
+      }
+    });
+  });
+  return bad;
+}
+
+async function loadDemo() {
+  clearP();
+  const days = document.getElementById('days').value;
+  try {
+    // Ukuran dataset demo dikirim ke server; 0 berarti biarkan server
+    // menghitung sendiri dari konfigurasi staffing.
+    const szEl = document.getElementById('demo-size');
+    const sz = szEl ? parseInt(szEl.value) || 0 : 0;
+    const nParam = sz > 0 ? `&n=${sz}` : '';
+    const r = await fetch(`/api/demo?category=${S.cat}&days=${days}${nParam}`);
+    const d = await r.json();
+    d.personnel.forEach(p => addP(p));
+    notify(`${d.personnel.length} personel demo dimuat`, 'inf');
+  } catch {
+    // fallback
+    const ns = CAT[S.cat].ns * 8;
+    const nm = ['Budi Santoso','Dewi Rahayu','Eko Prasetyo','Fitri Handayani',
+                 'Guntur Wibowo','Hana Pertiwi','Irwan Kusuma','Joko Susilo',
+                 'Kartini Lestari','Lukman Hakim','Maya Sari','Nanda Putra',
+                 'Oktavia Rini','Purnomo Aji','Qori Arifin','Rini Sulistyo',
+                 'Surya Atmaja','Tini Wahyuni','Usman Effendi','Vina Marlina'];
+    for (let i=0; i<Math.min(ns,nm.length); i++) {
+      addP({id:`ATC${String(i+1).padStart(2,'0')}`, name:nm[i],
+            ratings:['TWR'], leave_days:[i+1], training_days:[]});
+    }
+  }
+}
+
+// ── OPTIMIZATION ──────────────────────────────────────
+async function startOpt() {
+  const pers = getPData();
+  const days = parseInt(document.getElementById('days').value);
+
+  const nShift = (S.shifts[S.cat] || []).length || CAT[S.cat].ns;
+  const nSec   = new Set(pers.map(p => p.sector)).size || 1;
+  const minN   = nShift * getConstraint('min_controllers_per_shift', 3) * nSec;
+  if (pers.length < minN) {
+    notify(`Butuh min ${minN} personel untuk ${S.cat.toUpperCase()} `
+         + `(${nShift} shift x ${getConstraint('min_controllers_per_shift',3)} x ${nSec} sektor). `
+         + `Sekarang: ${pers.length}`, 'err');
+    return;
+  }
+
+  // Tanggal cuti/izin ditetapkan SEBELUM roster dibuat -> validasi di sini
+  const badLeave = checkLeaveBlocks(pers);
+  if (badLeave.length) {
+    notify('Blok cuti/izin tidak memenuhi minimum:\n' + badLeave.slice(0,4).join('\n')
+         + (badLeave.length > 4 ? `\n(+${badLeave.length-4} lainnya)` : ''), 'err');
+    return;
+  }
+  const btn = document.getElementById('run-btn');
+  btn.disabled=true; btn.textContent='Mengoptimasi...';
+  document.getElementById('empty').style.display='flex';
+  document.getElementById('logwrap').style.display='block';
+  document.getElementById('logbox').innerHTML='';
+  document.getElementById('roster-wrap').style.display='none';
+  document.getElementById('tabs').style.display='none';
+  const algoSel = document.getElementById('algorithm');
+  const algoName = algoSel.options[algoSel.selectedIndex].textContent;
+  setStatus('run',`Memulai ${algoName}...`,0);
+
+  const payload = {
+    category: S.cat, days, personnel: pers,
+    month:       document.getElementById('month').value,
+    constraints: collectConstraints(),
+    weights:     collectWeights(),
+    shifts:      S.shifts[S.cat] || [],
+    algorithm:   document.getElementById('algorithm').value,
+    algo_params: collectAlgoParams()
+  };
+
+  try {
+    const r = await fetch('/api/optimize',{method:'POST',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    S.jobId = d.job_id;
+    addLog(`Job dimulai: ${d.job_id}`,'info');
+    pollJob();
+  } catch(e) {
+    setStatus('err',`Error: ${e.message}`,0);
+    btn.disabled=false; btn.textContent='▶ Mulai Optimisasi';
+    notify(e.message,'err');
+  }
+}
+
+function pollJob() {
+  if (S.poll) clearInterval(S.poll);
+  S.poll = setInterval(async()=>{
+    if (!S.jobId) { clearInterval(S.poll); return; }
+    const r = await fetch(`/api/job/${S.jobId}`);
+    if (r.status === 404) { jobLost('Optimisasi'); return; }
+    const d = await r.json();
+    if (d.log?.length) {
+      const l = d.log[d.log.length-1];
+      setStatus('run',
+        `Iterasi ${l.iteration} | Fitness: ${(l.best_fitness*100).toFixed(1)}% | Pelanggaran: ${l.violations}`,
+        d.progress);
+      addLog(`[${l.iteration}] fit=${l.best_fitness.toFixed(4)} viol=${l.violations}`,'info');
+    }
+    if (d.status==='completed') {
+      clearInterval(S.poll); S.result=d.result;
+      renderAll(d.result);
+      document.getElementById('run-btn').disabled=false;
+      document.getElementById('run-btn').textContent='▶ Mulai Optimisasi';
+      notify('Optimisasi selesai.','ok');
+    } else if (d.status==='error') {
+      clearInterval(S.poll);
+      setStatus('err',`Error: ${d.error}`,0);
+      addLog(`ERROR: ${d.error}`,'warn');
+      document.getElementById('run-btn').disabled=false;
+      document.getElementById('run-btn').textContent='▶ Mulai Optimisasi';
+      notify(d.error,'err');
+    }
+  }, 1500);
+}
+
+// ── RENDER ALL ────────────────────────────────────────
+function renderAll(res) {
+  const fit = res.stats.fitness;
+  setStatus('ok',
+    `Selesai | Fitness: ${res.stats.fitness_pct}% | Pelanggaran: ${res.stats.total_violations}`, 100);
+  const pill = document.getElementById('fpill');
+  pill.style.display='block';
+  pill.textContent=`${res.stats.fitness_pct}%`;
+  const good = fit>=.85;
+  pill.style.cssText+=`;background:${good?'rgba(0,224,110,.15)':'rgba(255,179,0,.15)'};
+    color:${good?'var(--green)':'var(--amber)'};
+    padding:3px 10px;border-radius:12px;font-family:var(--mono);font-size:11px;font-weight:700`;
+  document.getElementById('tabs').style.display='flex';
+  document.getElementById('empty').style.display='none';
+  document.getElementById('roster-wrap').style.display='block';
+  renderRoster(res); renderStats(res); renderBalance(res);
+  renderConvergence(res); renderViolations(res); renderPersonnel(res);
+  showTab('roster');
+}
+
+// ── RENDER ROSTER ─────────────────────────────────────
+function renderRoster(res) {
+  const {roster,shifts,stats} = res;
+  const days = stats.days;
+  const [yr,mo] = (document.getElementById('month').value||'2026-04').split('-');
+  document.getElementById('r-title').textContent=
+    `Jadwal Dinas ATC — ${stats.category.toUpperCase()} Kategori`;
+  document.getElementById('r-sub').textContent=
+    `${days} hari | ${stats.personnel_count} personel | HSA Fitness ${stats.fitness_pct}%`;
+
+  const leg = document.getElementById('legend');
+  leg.innerHTML='';
+  const LBLS=CODE_LBL;
+  shifts.forEach(s=>{
+    leg.innerHTML+=`<div class="li"><div class="ld" style="background:${SCOL[s.id]||'#888'}"></div>
+      ${s.id} — ${s.name} (${fh(s.start)}–${fh(s.end)})</div>`;
+  });
+  ['OFF','LEAVE','PERMIT','TRAINING','SICK'].forEach(k=>{
+    leg.innerHTML+=`<div class="li"><div class="ld" style="background:${SCOL[k]};opacity:.6"></div>${LBLS[k]}</div>`;
+  });
+
+  // Daily staffing
+  const ds=[];
+  for (let d=0;d<days;d++) {
+    const cnt={}; shifts.forEach(s=>cnt[s.id]=0);
+    Object.values(roster).forEach(p=>{ const sid=p.schedule[d]; if(sid in cnt) cnt[sid]++; });
+    ds.push(cnt);
+  }
+
+  // Head
+  let h=`<tr><th>Personel</th>`;
+  for(let d=1;d<=days;d++){
+    const dt=new Date(+yr,+mo-1,d);
+    const wk=dt.getDay()===0||dt.getDay()===6;
+    h+=`<th class="${wk?'wknd':''}">${d}<br><span style="font-size:7px;color:var(--tx3)">${DAYS7[dt.getDay()]}</span></th>`;
+  }
+  h+=`</tr><tr class="staff-row"><th style="padding:4px 10px;font-size:9px;color:var(--tx3)">Staf/Shift</th>`;
+  for(let d=0;d<days;d++){
+    const dt=new Date(+yr,+mo-1,d+1);
+    const wk=dt.getDay()===0||dt.getDay()===6;
+    const vals=shifts.map(s=>ds[d][s.id]||0).filter(v=>v>0);
+    const minV=vals.length?Math.min(...vals):999;
+    const cls=minV===999?'':minV>=6?'sok':minV>=3?'swarn':'sbad';
+    h+=`<th class="${wk?'wknd':''}"><div class="staff-cell ${cls}">${minV===999?'—':minV}</div></th>`;
+  }
+  h+=`</tr>`;
+  document.getElementById('rthead').innerHTML=h;
+
+  const tb=document.getElementById('rtbody'); tb.innerHTML='';
+  const ini=n=>n.split(' ').map(w=>w[0]||'').join('').toUpperCase().slice(0,2);
+  Object.entries(roster).forEach(([pid,pd])=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><div class="pinfo">
+      <div class="av">${ini(pd.name)}</div>
+      <div><div class="pn">${pd.name}</div><div class="pi">${pid}</div></div>
+    </div></td>`;
+    pd.schedule.forEach((sid,i)=>{
+      const dt=new Date(+yr,+mo-1,i+1);
+      const wk=dt.getDay()===0||dt.getDay()===6;
+      const td=document.createElement('td');
+      td.className=wk?'wknd':'';
+      const ABBR={OFF:'\u2014',LEAVE:'CUT',PERMIT:'IZN',TRAINING:'DKL',SICK:'SKT'};
+      const lbl=ABBR[sid]||sid;
+      td.innerHTML=`<div class="cell cell-${sid}" title="${sid}">${lbl}</div>`;
+      tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  });
+}
+
+// ── RENDER STATS ──────────────────────────────────────
+function renderStats(res) {
+  const {stats} = res;
+  const fc = stats.fitness>=.85?'sc-g':'sc-w';
+  document.getElementById('sgrid').innerHTML=`
+    <div class="sc ${fc}"><div class="sc-lbl">SKOR FITNESS</div>
+      <div class="sc-val">${stats.fitness_pct}%</div>
+      <div class="sc-sub">${stats.total_violations} pelanggaran</div></div>
+    <div class="sc sc-a"><div class="sc-lbl">TOTAL PERSONEL</div>
+      <div class="sc-val">${stats.personnel_count}</div>
+      <div class="sc-sub">Kategori ${stats.category.toUpperCase()}</div></div>
+    <div class="sc sc-a"><div class="sc-lbl">PERIODE ROSTER</div>
+      <div class="sc-val">${stats.days}</div><div class="sc-sub">hari</div></div>
+    <div class="sc sc-p"><div class="sc-lbl">SHIFT AKTIF</div>
+      <div class="sc-val">${res.shifts.length}</div>
+      <div class="sc-sub">tipe shift per hari</div></div>`;
+
+  const total=res.shifts.reduce((s,sh)=>s+(stats.shift_distribution[sh.id]||0),0);
+  let h=`<div class="cbox2"><div class="ctitle">Distribusi Assignment (%)</div>`;
+  res.shifts.forEach(s=>{
+    const cnt=stats.shift_distribution[s.id]||0;
+    const pct=total?(cnt/total*100).toFixed(1):0;
+    h+=`<div style="margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px">
+        <span style="color:var(--tx2)">${s.id} — ${s.name}</span>
+        <span style="font-family:var(--mono);color:${SCOL[s.id]}">${cnt} slot (${pct}%)</span>
+      </div>
+      <div class="htrack"><div class="hfill" style="width:${pct}%;background:${SCOL[s.id]}"></div></div>
+    </div>`;
+  });
+  h+=`</div>`;
+  document.getElementById('sdist').innerHTML=h;
+}
+
+// ── RENDER BALANCE ────────────────────────────────────
+function renderBalance(res) {
+  const {stats,shifts} = res;
+  const COLS=[SCOL.S1,SCOL.S2,SCOL.S3,SCOL.S4,SCOL.S5];
+
+  let h='';
+  stats.personnel_stats.forEach(p=>{
+    const tot=shifts.reduce((s,sh)=>s+(p.shift_dist?.[sh.id]||0),0);
+    if (!tot) return;
+    h+=`<div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px">
+        <span style="font-weight:600">${p.name}</span>
+        <span style="font-family:var(--mono);font-size:10px;color:var(--tx2)">${p.id}</span>
+      </div>
+      <div style="display:flex;height:24px;border-radius:4px;overflow:hidden">`;
+    shifts.forEach((s,i)=>{
+      const cnt=p.shift_dist?.[s.id]||0;
+      const pct=(cnt/tot*100).toFixed(1);
+      h+=`<div style="flex:${pct};background:${COLS[i]};display:flex;align-items:center;
+          justify-content:center;font-size:8px;font-family:var(--mono);font-weight:700;
+          color:#000;opacity:.85;min-width:0;overflow:hidden"
+          title="${s.id}:${cnt} (${pct}%)">${pct>8?s.id:''}</div>`;
+    });
+    h+=`</div><div style="display:flex;gap:8px;margin-top:3px">`;
+    shifts.forEach((s,i)=>{
+      h+=`<span style="font-family:var(--mono);font-size:9px;color:${COLS[i]}">${s.id}:${p.shift_dist?.[s.id]||0}</span>`;
+    });
+    h+=`</div></div>`;
+  });
+  document.getElementById('bal-pers').innerHTML=h||'<p style="color:var(--tx3)">Tidak ada data.</p>';
+
+  // Staffing chart
+  const canvas=document.getElementById('staff-chart');
+  const ctx=canvas.getContext('2d');
+  canvas.width=canvas.parentElement.clientWidth-32||700; canvas.height=220;
+  const W=canvas.width,H=canvas.height;
+  const PAD={t:20,r:30,b:40,l:45};
+  const PW=W-PAD.l-PAD.r,PH=H-PAD.t-PAD.b;
+  ctx.clearRect(0,0,W,H);
+  const daily=stats.daily_staffing||[];
+  if (!daily.length) return;
+  const maxV=Math.max(...daily.flatMap(d=>shifts.map(s=>d[s.id]||0)),6)+2;
+  const toX=d=>PAD.l+(d/(stats.days-1||1))*PW;
+  const toY=v=>PAD.t+PH-(v/maxV)*PH;
+  ctx.strokeStyle='#1a2d45';ctx.lineWidth=1;
+  for(let i=0;i<=5;i++){
+    const y=PAD.t+(PH/5)*i;
+    ctx.beginPath();ctx.moveTo(PAD.l,y);ctx.lineTo(PAD.l+PW,y);ctx.stroke();
+    ctx.fillStyle='#3a5270';ctx.font='9px Space Mono,monospace';
+    ctx.fillText(Math.round(maxV*(1-i/5)),PAD.l-32,y+4);
+  }
+  ctx.setLineDash([4,3]);ctx.strokeStyle='rgba(255,179,0,.5)';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(PAD.l,toY(6));ctx.lineTo(PAD.l+PW,toY(6));ctx.stroke();
+  ctx.fillStyle='#ffb300';ctx.font='9px Space Mono,monospace';
+  ctx.fillText('min=6',PAD.l+PW-36,toY(6)-4);
+  ctx.setLineDash([]);
+  shifts.forEach((s,si)=>{
+    const col=COLS[si]||'#888';
+    ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=2;
+    daily.forEach((dd,d)=>{
+      const v=dd[s.id]||0;
+      d===0?ctx.moveTo(toX(d),toY(v)):ctx.lineTo(toX(d),toY(v));
+    });
+    ctx.stroke();
+    ctx.fillStyle=col;ctx.font='bold 9px Space Mono,monospace';
+    ctx.fillText(s.id,PAD.l+PW+3,toY(daily[daily.length-1][s.id]||0)+3);
+  });
+  ctx.fillStyle='#3a5270';ctx.font='9px Plus Jakarta Sans,sans-serif';
+  ctx.fillText('Hari ke-',PAD.l+PW/2-20,H-5);
+}
+
+const COLS=[SCOL.S1,SCOL.S2,SCOL.S3,SCOL.S4,SCOL.S5];
+
+// ── RENDER CONVERGENCE ────────────────────────────────
+function renderConvergence(res) {
+  const {convergence,iteration_log} = res;
+  const canvas=document.getElementById('conv-chart');
+  const ctx=canvas.getContext('2d');
+  canvas.width=canvas.parentElement.clientWidth-32||700; canvas.height=280;
+  const W=canvas.width,H=canvas.height;
+  const PAD={t:30,r:40,b:50,l:60};
+  const PW=W-PAD.l-PAD.r,PH=H-PAD.t-PAD.b;
+  ctx.clearRect(0,0,W,H);
+  const minF=Math.max(0,Math.min(...convergence)-0.05);
+  const maxF=Math.min(1,Math.max(...convergence)+0.05);
+  const toX=i=>PAD.l+(i/(convergence.length-1||1))*PW;
+  const toY=v=>PAD.t+PH-((v-minF)/(maxF-minF||1))*PH;
+  ctx.strokeStyle='#1a2d45';ctx.lineWidth=1;
+  for(let i=0;i<=5;i++){
+    const y=PAD.t+(PH/5)*i;
+    ctx.beginPath();ctx.moveTo(PAD.l,y);ctx.lineTo(PAD.l+PW,y);ctx.stroke();
+    const v=maxF-(maxF-minF)*i/5;
+    ctx.fillStyle='#3a5270';ctx.font='10px Space Mono,monospace';
+    ctx.fillText((v*100).toFixed(0)+'%',PAD.l-46,y+4);
+  }
+  const grad=ctx.createLinearGradient(0,PAD.t,0,PAD.t+PH);
+  grad.addColorStop(0,'rgba(0,200,255,.3)'); grad.addColorStop(1,'rgba(0,200,255,0)');
+  ctx.beginPath();ctx.moveTo(toX(0),PAD.t+PH);
+  convergence.forEach((v,i)=>ctx.lineTo(toX(i),toY(v)));
+  ctx.lineTo(toX(convergence.length-1),PAD.t+PH);
+  ctx.closePath();ctx.fillStyle=grad;ctx.fill();
+  ctx.beginPath();ctx.strokeStyle='#00c8ff';ctx.lineWidth=2;
+  convergence.forEach((v,i)=>i===0?ctx.moveTo(toX(i),toY(v)):ctx.lineTo(toX(i),toY(v)));
+  ctx.stroke();
+  ctx.fillStyle='#3a5270';ctx.font='10px Space Mono,monospace';
+  ctx.fillText('Iterasi',PAD.l+PW/2-20,H-10);
+
+  if (iteration_log?.length) {
+    const sample=iteration_log.filter((_,i)=>i%5===0).slice(-15);
+    let t=`<div class="cbox2" style="margin-top:16px"><div class="ctitle">Log Iterasi (Sample)</div>
+      <table class="dtbl"><thead><tr>
+        <th>Iter</th><th>Fitness</th><th>Pelanggaran</th><th>Catatan</th>
+      </tr></thead><tbody>`;
+    sample.forEach(r=>{
+      const fitness = Number(r.best_fitness);
+      const violations = Number.isFinite(Number(r.violations))
+        ? Number(r.violations) : Number(r.hard || 0) + Number(r.soft || 0);
+      t+=`<tr>
+        <td style="font-family:var(--mono)">${r.iteration}</td>
+        <td style="color:var(--acc);font-family:var(--mono)">${Number.isFinite(fitness) ? (fitness*100).toFixed(1)+'%' : '-'}</td>
+        <td style="color:${violations>0?'var(--amber)':'var(--green)'};font-family:var(--mono)">${violations}</td>
+        <td style="font-family:var(--mono)">${r.note || '-'}</td>
+      </tr>`;
+    });
+    t+=`</tbody></table></div>`;
+    document.getElementById('iter-log').innerHTML=t;
+  }
+}
+
+// ── RENDER VIOLATIONS ─────────────────────────────────
+/* Deskripsi jenis pelanggaran. Angka batasnya sengaja TIDAK ditulis di
+   sini karena seluruh nilai constraint dapat diubah dari panel samping. */
+const VDESC={
+  consecutive:     {label:'Hari kerja berturut-turut melebihi batas',        hard:true},
+  rest_after_block:{label:'Libur setelah blok kerja kurang dari minimum',    hard:true},
+  rest_between:    {label:'Jeda istirahat antar shift kurang dari minimum',  hard:true},
+  weekly_hours:    {label:'Jam kerja mingguan melampaui batas',              hard:true},
+  shift_duration:  {label:'Durasi shift melebihi batas kategori',            hard:true},
+  night_consec:    {label:'Dinas malam berturut-turut melebihi batas',       hard:true},
+  night_rest:      {label:'Istirahat pasca dinas malam kurang',              hard:true},
+  night_morning:   {label:'Dinas malam mulai di hari berakhirnya dinas pagi',hard:true},
+  min_staffing:    {label:'Personel per shift di bawah minimum',             hard:true},
+  leave_block:     {label:'Blok cuti/izin lebih pendek dari minimum',        hard:true},
+  tip_feasible:    {label:'Rotasi jam pemanduan (TiP) tidak layak',          hard:true},
+  understaffed:    {label:'Personel per shift di bawah target operasional',  hard:false},
+  shift_imbalance: {label:'Distribusi jenis shift tidak merata',             hard:false},
+  workload_spread: {label:'Selisih jam kerja antar personel terlalu lebar',  hard:false},
+  night_spread:    {label:'Pembagian dinas malam tidak merata',              hard:false},
+  weekend_off:     {label:'Libur akhir pekan kurang dari minimum',           hard:false},
+  isolated_off:    {label:'Terlalu banyak libur terisolasi 1 hari',          hard:false},
+  leave_cluster:   {label:'Terlalu banyak personel cuti/izin di hari sama',  hard:false},
+};
+
+/*
+ * Menjelaskan angka `understaffed` yang besar.
+ *
+ * Target personel/shift adalah SOFT constraint. Bila jumlah personel memang
+ * tidak cukup untuk memenuhinya — karena siklus kerja-libur membatasi berapa
+ * orang bisa bertugas tiap hari — angka itu tidak akan pernah nol berapa pun
+ * lama HSA berjalan. Kotak ini menghitung batas tersebut agar hasil tidak
+ * disalahartikan sebagai kegagalan algoritma.
+ */
+function kapasitasHint(res) {
+  const st     = res.stats;
+  const nShift = (res.shifts || []).length;
+  const nSec   = (st.sectors || ['TWR']).length;
+  const nOrang = st.personnel_count || 0;
+  if (!nShift || !nOrang) return '';
+
+  const target = getConstraint('target_controllers_per_shift', 6);
+  const minC   = getConstraint('min_controllers_per_shift', 3);
+  const maxC   = getConstraint('max_consecutive_high', 5);
+  const restH  = getConstraint('min_rest_after_5_days', 48);
+  const liburH = Math.max(1, Math.ceil(restH / 24));
+
+  // porsi hari bertugas maksimum menurut siklus kerja-libur
+  const porsi    = maxC / (maxC + liburH);
+  const tersedia = nOrang * porsi;
+  const butuhMin = nShift * minC   * nSec;
+  const butuhTgt = nShift * target * nSec;
+
+  if (tersedia >= butuhTgt) return '';   // target realistis, tak perlu catatan
+
+  const kurang = Math.ceil((butuhTgt / porsi) - nOrang);
+  return `<div class="info-box" style="margin:0 0 14px">
+    <strong>Mengapa <code>understaffed</code> tinggi?</strong><br>
+    Target <strong>${target} personel/shift</strong> menuntut
+    <strong>${butuhTgt.toFixed(0)} orang bertugas setiap hari</strong>
+    (${nShift} shift${nSec > 1 ? ` × ${nSec} sektor` : ''}).
+    Dengan siklus ${maxC} hari kerja / ${liburH} hari libur, ${nOrang} personel
+    hanya menyediakan <strong>±${tersedia.toFixed(0)} orang per hari</strong> —
+    belum dikurangi cuti dan diklat.<br><br>
+    Jadi target itu <strong>tidak mungkin tercapai</strong> dengan jumlah
+    personel sekarang, dan sisa <code>understaffed</code> bukan kegagalan
+    penjadwalan. Minimum wajib ${minC}/shift (${butuhMin.toFixed(0)} orang/hari)
+    tetap terpenuhi — lihat Hard Constraint = 0.<br><br>
+    Pilihan: tambah <strong>±${kurang} personel</strong>, atau turunkan
+    <em>Target personel per shift</em> di panel <em>Kebutuhan Personel</em>.
+    <br><br>
+    <strong>Catatan soft constraint lain.</strong>
+    <code>weekend_off</code>, <code>workload_spread</code>, dan
+    <code>night_spread</code> juga terbatas oleh sebab yang sama: dengan
+    siklus ${maxC} hari kerja / ${liburH} hari libur, pola libur berulang tiap
+    ${maxC + liburH} hari sehingga sebagian personel jarang kebagian akhir
+    pekan. Angka-angka ini <strong>tidak menandakan pelanggaran aturan</strong>
+    — seluruh batas Fatigue Management tetap terpenuhi (Hard Constraint = 0).
+  </div>`;
+}
+
+function renderViolations(res) {
+  const viols=res.stats.violations||{};
+  const wrap=document.getElementById('viol-wrap');
+  const st=res.stats;
+  const hard=st.hard_violations||0, soft=st.soft_violations||0;
+  const sum=st.violation_summary||{};
+  const hardKeys=st.hard_keys||[], softKeys=st.soft_keys||[];
+
+  // Ringkasan: hard constraint adalah yang WAJIB nol
+  let head=`<div class="sgrid" style="margin-bottom:14px">
+    <div class="scard"><div class="sc-lbl">Hard Constraint</div>
+      <div class="sc-val ${hard===0?'sc-g':'sc-r'}">${hard}</div>
+      <div class="sc-sub">${hard===0?'Semua terpenuhi':'Wajib nol'}</div></div>
+    <div class="scard"><div class="sc-lbl">Soft Constraint</div>
+      <div class="sc-val sc-w">${soft}</div>
+      <div class="sc-sub">Diminimalkan, bukan pelanggaran aturan</div></div>
+  </div>` + kapasitasHint(res);
+
+  const rows=(keys,isHard)=>keys.filter(k=>sum[k]).map(k=>{
+    const info=VDESC[k]||{label:k};
+    return `<div class="vi ${isHard?'vi-hard':'vi-soft'}">
+      <span class="vi-key">${k}</span>
+      <span class="vi-desc">${info.label||k}</span>
+      <span class="vi-val">${sum[k]}×</span></div>`;
+  }).join('');
+
+  const hr=rows(hardKeys,true), sr=rows(softKeys,false);
+  if (hard===0 && soft===0) {
+    wrap.innerHTML=head+`<div class="empty" style="height:30vh">
+      <div class="e-title">Tidak Ada Pelanggaran</div>
+      <div class="e-sub">Semua constraint fatigue management terpenuhi!</div>
+    </div>`; return;
+  }
+  wrap.innerHTML=head
+    +(hr?`<div class="ctitle" style="margin:10px 0 6px">HARD CONSTRAINT</div><div class="vlist">${hr}</div>`:'')
+    +(sr?`<div class="ctitle" style="margin:14px 0 6px">SOFT CONSTRAINT</div><div class="vlist">${sr}</div>`:'');
+  return;
+}
+
+function renderViolationsDetail(res) {
+  const viols=res.stats.violations||{};
+  const wrap=document.getElementById('viol-wrap');
+  let h='<div class="vlist">';
+  Object.entries(viols).forEach(([k,v])=>{
+    const tipe=Object.keys(VDESC).find(t=>k.includes(t))||'other';
+    const info=VDESC[tipe]||{label:k,hard:true};
+    h+=`<div class="vi ${info.hard?'vi-hard':'vi-soft'}">
+      <span class="vi-key">${k}</span>
+      <span class="vi-desc">${info.label}</span>
+      <span class="vi-val">${v}×</span>
+    </div>`;
+  });
+  h+=`</div>`;
+  wrap.innerHTML=h;
+}
+
+// ── RENDER PERSONNEL ──────────────────────────────────
+function renderPersonnel(res) {
+  const {stats} = res;
+  const mh=stats.max_hours||1;
+  document.getElementById('pstats').innerHTML=stats.personnel_stats.map(p=>`<tr>
+    <td style="font-family:var(--mono);color:var(--acc)">${p.id}</td>
+    <td style="font-weight:600">${p.name}</td>
+    <td style="font-family:var(--mono)">${p.work_days}</td>
+    <td style="font-family:var(--mono);color:var(--amber)">${p.leave_days}</td>
+    <td style="font-family:var(--mono);color:var(--green)">${p.training_days}</td>
+    <td style="font-family:var(--mono)">${p.total_hours}j</td>
+    <td><div style="display:flex;align-items:center;gap:7px">
+      <div class="htrack"><div class="hfill" style="width:${(p.total_hours/mh*100).toFixed(0)}%"></div></div>
+      <span style="font-family:var(--mono);font-size:9px;color:var(--tx3);min-width:28px">
+        ${(p.total_hours/mh*100).toFixed(0)}%</span>
+    </div></td>
+  </tr>`).join('');
+}
+
+// ── UI HELPERS ────────────────────────────────────────
+/* ── MODE: penjadwalan vs perbandingan ────────────────────────
+   Perbandingan adalah mode tersendiri. Saat aktif, seluruh tab roster
+   disembunyikan sehingga layar hanya menampilkan hasil perbandingan,
+   dan perbandingan dapat dijalankan tanpa men-generate roster lebih
+   dulu. */
+let MODE = 'roster';
+
+function setMode(m) {
+  if (m === 'compare' && !S.admin) {
+    openAdminLogin();
+    return;
+  }
+  MODE = m;
+  document.getElementById('nav-roster').classList.toggle('active', m === 'roster');
+  document.getElementById('nav-compare').classList.toggle('active', m === 'compare');
+
+  const cmp = document.getElementById('tab-compare');
+  const tabs = document.getElementById('tabs');
+
+  if (m === 'compare') {
+    tabs.style.display = 'none';
+    document.querySelectorAll('.tp').forEach(p => p.classList.remove('active'));
+    cmp.style.display = '';
+    if (S.compare) setTimeout(() => renderCompareChart(S.compare), 50);
+  } else {
+    cmp.style.display = 'none';
+    // Tab roster hanya ditampilkan bila roster memang sudah ada
+    tabs.style.display = S.result ? 'flex' : 'none';
+    const active = document.querySelector('.tab.active');
+    showTab(active ? active.dataset.tab : 'roster');
+  }
+}
+
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===name));
+  document.querySelectorAll('.tp').forEach(p=>p.classList.remove('active'));
+  document.getElementById(`tab-${name}`).classList.add('active');
+  if (name==='convergence'&&S.result) setTimeout(()=>renderConvergence(S.result),50);
+  if (name==='balance'    &&S.result) setTimeout(()=>renderBalance(S.result),50);
+}
+
+function setStatus(type,text,pct) {
+  document.getElementById('sdot').className=`sdot ${type}`;
+  document.getElementById('stxt').textContent=text;
+  document.getElementById('prog').style.width=`${pct}%`;
+}
+
+function addLog(msg,type='info') {
+  const box=document.getElementById('logbox');
+  const l=document.createElement('div');
+  l.className=`ll ${type}`;
+  l.textContent=`[${new Date().toLocaleTimeString()}] ${msg}`;
+  box.appendChild(l); box.scrollTop=box.scrollHeight;
+}
+
+function notify(msg,type='inf') {
+  const el=document.createElement('div');
+  el.className=`notif n-${type}`; el.textContent=msg;
+  document.body.appendChild(el); setTimeout(()=>el.remove(),4500);
+}
+
+function fh(h) {
+  const hr=Math.floor(h),mn=Math.round((h-hr)*60);
+  return `${String(hr).padStart(2,'0')}:${String(mn).padStart(2,'0')}`;
+}
+
+function exportCSV() {
+  if (!S.result) return;
+  const {roster,stats} = S.result;
+  const rows=[['Personel','ID',...Array.from({length:stats.days},(_,i)=>`H${i+1}`)]];
+  Object.entries(roster).forEach(([pid,p])=>rows.push([p.name,pid,...p.schedule]));
+  const csv=rows.map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download=`roster_atc_hsa_${stats.category}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+</script>
+</body>
+</html>
