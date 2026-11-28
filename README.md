@@ -738,6 +738,9 @@ dari aplikasi dan tidak memengaruhi pola kerja di web.
 | `GET /api/demo?pattern=<id>&days=30` | Data personel contoh |
 | `POST /api/optimize` | Mulai job |
 | `GET /api/job/<id>` | Status, progres, dan hasil |
+| `GET /api/rosters` | Daftar bulan yang punya roster tersimpan |
+| `GET /api/rosters/<YYYY-MM>?version=<id>` | Buka roster tersimpan bulan itu |
+| `DELETE /api/rosters/<YYYY-MM>/<id>` | Hapus satu versi roster (admin) |
 
 Contoh `POST /api/optimize`:
 ```json
@@ -754,6 +757,12 @@ Contoh `POST /api/optimize`:
 
 Admin juga boleh mengirim `constraints`, `weights`, dan `shifts` untuk
 menimpa nilai pola pada job tersebut.
+
+Setiap roster yang selesai otomatis disimpan ke bulan periodenya
+(`month`). Satu bulan menyimpan 5 versi terakhir. Datanya ada di folder
+`rosters/` (atur dengan `ROSTER_DIR`), atau di database bila
+`DATABASE_URL` terisi. Di halaman Hasil roster, pemilih bulan dan tahun
+membuka roster bulan itu kembali.
 
 ---
 

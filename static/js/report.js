@@ -105,7 +105,7 @@
       });
       if (dayShort.length) shortDays.push({day: ds.day, items: dayShort});
     });
-    var ps = st.personnel_stats || [];
+    var ps = filteredPeople(res, opt.filter);
     var hours = ps.map(function (p) { return p.total_hours || 0; });
     var nights = ps.map(function (p) { return p.night_shifts || 0; });
     var mean = hours.length ? hours.reduce(function (a, b) { return a + b; }, 0) / hours.length : 0;
@@ -127,15 +127,25 @@
       coverage: slots ? okTarget / slots * 100 : 0, shortDays: shortDays,
       hours: {min: hours.length ? Math.min.apply(null, hours) : 0, max: hours.length ? Math.max.apply(null, hours) : 0, mean: mean, sd: sd},
       nights: {min: nights.length ? Math.min.apply(null, nights) : 0, max: nights.length ? Math.max.apply(null, nights) : 0},
-      abs: abs, workSlots: workSlots, viol: viol, people: ps.length,
+      abs: abs, workSlots: workSlots, viol: viol, people: ps.length, ps: ps,
+      filter: opt.filter || null, teamCount: (st.personnel_stats || []).length,
       nightShift: shifts.some(function (s) { return s.is_night; }),
     };
     A.notes = notes(res, A);
     return A;
   }
 
+  /* Personel yang ikut laporan: semua, atau hanya hasil filter di halaman. */
+  function filteredPeople(res, f) {
+    var all = res.stats.personnel_stats || [];
+    if (!f || !f.ids) return all;
+    var keep = {}; f.ids.forEach(function (id) { keep[id] = 1; });
+    return all.filter(function (p) { return keep[p.id]; });
+  }
+
   function notes(res, A) {
     var st = res.stats, n = [];
+    if (A.filter) n.push('Laporan ini memakai filter: ' + A.filter.label + '. Cakupan shift dan pelanggaran tetap dihitung untuk seluruh tim.');
     if (!st.hard_violations) n.push('Semua aturan wajib terpenuhi, roster siap ditinjau dan dipakai.');
     else n.push(num(st.hard_violations) + ' pelanggaran aturan wajib masih ada. Tinjau dan perbaiki sebelum roster dipakai.');
     n.push(num(A.okTarget) + ' dari ' + num(A.slots) + ' slot shift (' + num(A.coverage, 1) + '%) terisi sesuai target ' + A.target +
@@ -169,7 +179,7 @@
       var period = periodLabel(res);
       p.title = 'Executive Summary Roster ' + period;
       p.theme = {headFontFace: FONT, bodyFontFace: FONT};
-      var footer = 'AILO Rostering · Executive Summary · ' + (st.pattern_name || '') + ' · ' + period;
+      var footer = 'AILO Rostering · Executive Summary · ' + (st.pattern_name || '') + ' · ' + period + (A.filter ? ' · Filter: ' + A.filter.label : '');
       p.defineSlideMaster({
         title: 'CONTENT', background: {color: K.cloud},
         objects: [
@@ -231,7 +241,7 @@
           {x: 0.9, y: 4.3, w: 11, h: 0.4, fontSize: 14, color: 'C9DDE3'});
         T(s, [
           {text: num(A.coverage, 1) + '% slot shift sesuai target', options: {bold: true, color: K.white, breakLine: true}},
-          {text: num(A.people) + ' personel · ' + num(st.days) + ' hari · ' + num(st.hard_violations) + ' pelanggaran wajib · ' +
+          {text: num(A.teamCount) + ' personel · ' + num(st.days) + ' hari · ' + num(st.hard_violations) + ' pelanggaran wajib · ' +
             num(st.soft_violations) + ' pelanggaran preferensi', options: {color: 'C9DDE3'}},
         ], {x: 0.9, y: 5.2, w: 11.5, h: 0.8, fontSize: 16});
         var now = new Date();
@@ -244,7 +254,7 @@
       (function () {
         var s = slide('Ringkasan eksekutif', st.pattern_name + ' · ' + period);
         var cards = [
-          [num(A.people), 'Personel dijadwalkan', num(st.days) + ' hari roster'],
+          [num(A.people), A.filter ? 'Personel (sesuai filter)' : 'Personel dijadwalkan', A.filter ? 'dari ' + num(A.teamCount) + ' orang' : num(st.days) + ' hari roster'],
           [num(A.coverage, 1) + '%', 'Slot sesuai target', num(A.okTarget) + ' dari ' + num(A.slots) + ' slot', A.coverage >= 95 ? K.green : K.red],
           [num(A.belowMin), 'Slot di bawah minimum', 'minimum ' + A.min + ' orang/shift', A.belowMin ? K.red : K.green],
           [num(st.fitness_pct, 1) + '%', 'Skor kualitas (fitness)', 'makin tinggi makin baik'],
@@ -306,7 +316,7 @@
       // 5. Beban kerja & keadilan
       (function () {
         var s = slide('Beban kerja & keadilan', 'Rata-rata ' + num(A.hours.mean, 1) + ' jam · simpangan ' + num(A.hours.sd, 1) + ' jam · selisih ' + num(A.hours.max - A.hours.min) + ' jam');
-        var ps = (st.personnel_stats || []).slice().sort(function (a, b) { return b.total_hours - a.total_hours; });
+        var ps = A.ps.slice().sort(function (a, b) { return b.total_hours - a.total_hours; });
         var pick = ps.length > 20 ? ps.slice(0, 10).concat(ps.slice(-10)) : ps;
         barH(s, pick.map(function (x) { return {label: x.name, value: x.total_hours}; }),
           {x: 0.5, y: 1.3, w: 6.4, h: 5.6, title: ps.length > 20 ? 'Jam kerja: 10 tertinggi & 10 terendah' : 'Jam kerja per personel', fmt: '0" j"', catSize: pick.length > 14 ? 8 : 10});
@@ -341,7 +351,7 @@
         card(s, 3.6, 1.35, 2.95, 1.25, num(A.abs.PERMIT), 'Hari izin');
         card(s, 6.7, 1.35, 2.95, 1.25, num(A.abs.TRAINING), 'Hari diklat');
         card(s, 9.8, 1.35, 3.03, 1.25, num(A.abs.SICK), 'Hari sakit');
-        var ps = (st.personnel_stats || []).map(function (x) {
+        var ps = A.ps.map(function (x) {
           return {name: x.name, id: x.id, l: x.leave_days || 0, p: x.permit_days || 0, t: x.training_days || 0, k: x.sick_days || 0};
         }).map(function (x) { x.tot = x.l + x.p + x.t + x.k; return x; }).filter(function (x) { return x.tot; })
           .sort(function (a, b) { return b.tot - a.tot; });
@@ -416,6 +426,7 @@
        ['Pelanggaran preferensi', st.soft_violations],
        ['Skor kualitas (fitness)', num(st.fitness_pct, 1) + '%'],
        ['Jam kerja per orang', num(A.hours.min) + '-' + num(A.hours.max) + ' jam (rata-rata ' + num(A.hours.mean, 1) + ')'],
+       ['Filter', A.filter ? A.filter.label : 'Tidak ada (semua personel dan status)'],
        ['Dibuat', new Date().toLocaleString('id-ID') + (ctx.user ? ' oleh ' + ctx.user : '')]].forEach(function (r) {
         var row = ws.addRow(r);
         row.getCell(1).font = {bold: true, color: {argb: 'FF' + K.soft}};
@@ -441,7 +452,8 @@
       for (d = 1; d <= days; d++) {
         if (dayInfo(res, d).weekend) { wr.getRow(1).getCell(3 + d).fill = fill(K.orange); wr.getRow(2).getCell(3 + d).fill = fill(K.orange); }
       }
-      (st.personnel_stats || []).forEach(function (pp) {
+      var off = {}; ((A.filter && A.filter.off) || []).forEach(function (c) { off[c] = 1; });
+      A.ps.forEach(function (pp) {
         var sched = pp.schedule || (res.roster[pp.id] || {}).schedule || [];
         var absent = (pp.leave_days || 0) + (pp.permit_days || 0) + (pp.training_days || 0) + (pp.sick_days || 0);
         var vals = [pp.id, pp.name, pp.sector || ''].concat(sched.map(function (c) { return codes[c] || ABS_CODE[c] || c; }))
@@ -452,6 +464,7 @@
         });
         sched.forEach(function (c, i) {
           var cell = row.getCell(4 + i), bg = colors[c] ? hex(colors[c]) : (ABS_COLOR[c] || 'FFFFFF');
+          if (off[c]) { cell.font = {color: {argb: 'FFCBD5E1'}, size: 10}; return; }
           cell.fill = fill(bg);
           cell.font = {bold: !!colors[c], color: {argb: colors[c] && lightText(bg) ? 'FFFFFFFF' : 'FF' + K.ink}, size: 10};
         });
@@ -499,7 +512,7 @@
       var ph = ['ID', 'Nama', 'Tim', 'Hari kerja', 'Jam kerja'].concat(shifts.map(function (s) { return s.name; }))
         .concat(A.nightShift ? ['Shift malam'] : []).concat(['Libur', 'Cuti', 'Izin', 'Diklat', 'Sakit', 'Pelanggaran']);
       headRow(wp.addRow(ph));
-      (st.personnel_stats || []).forEach(function (pp) {
+      A.ps.forEach(function (pp) {
         var v = pp.violations || {}, vt = Object.keys(v).reduce(function (a, k) { return a + (v[k] || 0); }, 0);
         var row = wp.addRow([pp.id, pp.name, pp.sector || '', pp.work_days, pp.total_hours]
           .concat(shifts.map(function (s) { return (pp.shift_dist || {})[s.id] || 0; }))

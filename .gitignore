@@ -43,3 +43,6 @@ logs/
 # Pola kerja yang dibuat admin (data operasional)
 patterns.json
 patterns.json.tmp
+
+# Arsip roster per bulan (data operasional)
+rosters/

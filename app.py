@@ -43,6 +43,7 @@ from core.komodo import KomodoMlipirOptimizer
 from core.custom_rules import RulesStore, RuleError, TEMPLATES
 from core.rule_translator import (translate_rule, translate_pattern, TranslatorError,
                                   is_configured as translator_ready)
+from core.roster_archive import RosterArchive, valid_month
 from core.patterns import PatternStore, PatternError, PARAMS as PATTERN_PARAMS, pattern_params
 from core.accounts import (
     UserStore, AccountError, public_user, ROLE_LABEL, RESET_TTL_HOURS,
@@ -133,6 +134,11 @@ builtin_store = BuiltinRulesStore(BUILTIN_FILE)
 PATTERNS_FILE = os.environ.get('PATTERNS_FILE') or os.path.join(
     os.path.dirname(os.path.abspath(__file__)), 'patterns.json')
 pattern_store = PatternStore(PATTERNS_FILE)
+
+# Arsip roster per bulan (lihat core/roster_archive.py)
+ROSTER_DIR = os.environ.get('ROSTER_DIR') or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), 'rosters')
+roster_archive = RosterArchive(ROSTER_DIR)
 _jobs_lock = threading.Lock()
 
 
@@ -737,6 +743,9 @@ def api_optimize():
     # sehingga perubahan aturan di tengah proses tidak mengacaukan job.
     custom_rules = rules_store.active_rules()
     disabled_keys = builtin_store.disabled_keys()
+    me = current_user() or {}
+    saved_by = me.get('name') or me.get('username') or ''
+    raw_personnel = data.get('personnel', [])
 
     def run():
         try:
@@ -793,6 +802,18 @@ def api_optimize():
                     'schedule': best_sol.roster[p.id],
                 }
 
+            # Simpan ke arsip bulan periodenya. Gagal simpan tidak
+            # menggagalkan job; pengguna tetap menerima hasilnya.
+            if valid_month(month):
+                try:
+                    info = roster_archive.save(month, result, saved_by,
+                                               raw_personnel, pattern.get('id', ''))
+                    result['archive'] = {'month': month, 'id': info['id'],
+                                         'saved_at': info['saved_at']}
+                except Exception as e:
+                    print('[WARN] roster tidak tersimpan ke arsip: %s' % e)
+                    result['archive_error'] = str(e)
+
             with _jobs_lock:
                 jobs[job_id]['status']   = 'completed'
                 jobs[job_id]['progress'] = 100
@@ -808,6 +829,37 @@ def api_optimize():
 
     threading.Thread(target=run, daemon=True).start()
     return jsonify({'job_id': job_id, 'status': 'started'})
+
+
+# ------------------------------------------------------------------
+# ARSIP ROSTER PER BULAN
+# ------------------------------------------------------------------
+@app.route('/api/rosters')
+def api_rosters():
+    """Daftar bulan yang punya roster tersimpan, terbaru dulu."""
+    return jsonify({'months': roster_archive.months()})
+
+
+@app.route('/api/rosters/<month>')
+def api_roster_get(month):
+    if not valid_month(month):
+        return jsonify({'error': 'Format bulan harus YYYY-MM.'}), 400
+    entry = roster_archive.get(month, request.args.get('version') or None)
+    if not entry:
+        return jsonify({'error': 'Belum ada roster tersimpan untuk bulan ini.'}), 404
+    out = dict(entry['result'])
+    out['archive'] = {'month': month, 'id': entry['id'], 'saved_at': entry.get('saved_at'),
+                      'saved_by': entry.get('saved_by', '')}
+    return jsonify({'result': out, 'personnel': entry.get('personnel', []),
+                    'pattern_id': entry.get('pattern_id', '')})
+
+
+@app.route('/api/rosters/<month>/<version>', methods=['DELETE'])
+@admin_required
+def api_roster_delete(month, version):
+    if not roster_archive.delete(month, version):
+        return jsonify({'error': 'Roster tidak ditemukan.'}), 404
+    return jsonify({'ok': True})
 
 
 @app.route('/api/compare', methods=['POST'])

@@ -853,6 +853,82 @@ body:not(.is-admin) #view-aturan .v-grid{grid-template-columns:1fr;max-width:760
 .rep-kpi.bad b{color:var(--red)} .rep-kpi.good b{color:#047857}
 .rep-notes{margin:0 0 0 18px;font-size:13.5px;line-height:1.7;color:var(--tx2)}
 @media(max-width:760px){.rep-grid{grid-template-columns:1fr}}
+
+/* ── Periode roster, filter, dan panel detail ── */
+.rp-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 24px;background:#fff;border-bottom:1px solid var(--bdr)}
+.rp-nav{display:flex;align-items:center;gap:6px}
+.rp-nav select{width:auto;font-weight:600;padding:7px 10px}
+#rp-mon{min-width:170px} #rp-year{min-width:86px}
+.rp-step{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--bdr2);border-radius:10px;background:#fff;color:var(--tx);cursor:pointer}
+.rp-step:hover{border-color:var(--acc);color:var(--acc)}
+.rp-info{font-size:13px;color:var(--tx3)}
+.rp-info b{color:var(--tx);font-weight:600}
+#rp-ver{width:auto;max-width:320px;font-size:12.5px;padding:6px 9px}
+.rp-saved{margin-left:auto;font-size:12.5px;color:var(--tx3)}
+.rp-empty{max-width:520px;margin:56px auto;text-align:center;color:var(--tx2);font-size:14px;line-height:1.6}
+.rp-empty h3{font-size:20px;color:var(--tx);margin-bottom:6px}
+.rp-empty .btn{width:auto;display:inline-flex;margin-top:14px}
+.rf-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px}
+.rf-search{position:relative;flex:0 1 280px;min-width:200px}
+.rf-search .ic{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--tx3)}
+.rf-search input{padding-left:32px;width:100%}
+#rf-team{width:auto}
+.rf-chk{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--tx2);cursor:pointer;user-select:none}
+.rf-chk input{width:16px;height:16px;accent-color:var(--acc)}
+.rf-reset{width:auto}
+.rf-status{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.rf-pill{position:relative;display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 8px;border:1px solid var(--bdr2);border-radius:999px;
+  font-size:12.5px;font-weight:550;color:var(--tx);background:#fff;cursor:pointer;user-select:none}
+.rf-pill input{position:absolute;opacity:0;pointer-events:none}
+.rf-pill .sw{width:12px;height:12px;border-radius:4px;flex-shrink:0}
+.rf-pill .n{color:var(--tx3);font-weight:500}
+.rf-pill.off{background:var(--surf2);color:var(--tx3);border-style:dashed}
+.rf-pill.off .sw{opacity:.3}
+.rf-pill:focus-within{box-shadow:0 0 0 3px rgba(11,122,147,.18)}
+.rf-info{font-size:12px;color:var(--tx3);margin-bottom:8px}
+.rtbl .cell{cursor:pointer;transition:opacity .15s,filter .15s}
+.rtbl .cell:hover{outline:2px solid var(--acc);outline-offset:1px}
+.rtbl .cell.dim{opacity:.13;filter:grayscale(1)}
+.rtbl .cell.sel{outline:2px solid #f47321;outline-offset:1px}
+.rtbl tr.rf-hide{display:none}
+.rtbl td:first-child .pinfo{cursor:pointer}
+.rtbl td:first-child .pinfo:hover .pn{color:var(--acc);text-decoration:underline}
+.dd-scrim{position:fixed;inset:0;background:rgba(17,24,39,.25);z-index:140;opacity:0;pointer-events:none;transition:opacity .2s}
+.dd{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);background:#fff;z-index:150;box-shadow:-20px 0 50px -20px rgba(17,24,39,.35);
+  transform:translateX(102%);transition:transform .22s ease,visibility 0s linear .22s;display:flex;flex-direction:column;visibility:hidden}
+body.dd-open .dd{transform:none;visibility:visible;transition:transform .22s ease} body.dd-open .dd-scrim{opacity:1;pointer-events:auto}
+.dd-head{display:flex;align-items:flex-start;gap:10px;padding:18px 20px 14px;border-bottom:1px solid var(--bdr)}
+.dd-head > div{flex:1;min-width:0}
+.dd-head h3{font-size:18px;font-weight:700;color:var(--tx);line-height:1.25}
+.dd-head small{display:block;font-size:13px;color:var(--tx3);margin-top:3px}
+.dd-x{width:34px;height:34px;display:grid;place-items:center;border:0;background:var(--surf2);border-radius:10px;cursor:pointer;color:var(--tx2)}
+.dd-body{flex:1;overflow-y:auto;padding:16px 20px 28px;font-size:13.5px;color:var(--tx2)}
+.dd-sec{margin-top:18px}
+.dd-sec:first-child{margin-top:0}
+.dd-sec h4{font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--tx3);margin-bottom:8px}
+.dd-status{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:var(--surf2)}
+.dd-status .cell{width:44px;height:40px;font-size:13px;flex-shrink:0;cursor:default}
+.dd-status b{display:block;font-size:15px;color:var(--tx)}
+.dd-kv{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.dd-kv div{background:var(--surf2);border-radius:10px;padding:9px 11px}
+.dd-kv small{display:block;font-size:11.5px;color:var(--tx3)}
+.dd-kv b{font-size:16px;color:var(--tx);font-weight:650}
+.dd-check{display:flex;gap:9px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--bdr);line-height:1.45}
+.dd-check:last-child{border-bottom:0}
+.dd-check .ic{flex-shrink:0;margin-top:1px}
+.dd-check.ok .ic{color:#047857} .dd-check.warn .ic{color:#b45309} .dd-check.bad .ic{color:var(--red)}
+.dd-list{margin:0;padding-left:18px;line-height:1.7}
+.dd-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.dd-strip .cell{width:auto;height:26px;border-radius:5px;font-size:10.5px}
+.dd-strip .h{font-size:10.5px;color:var(--tx3);text-align:center}
+.dd-strip .e{height:26px}
+.dd-link{color:var(--acc);cursor:pointer;font-weight:600}
+@media(max-width:900px){.rp-bar{padding:10px 14px}.rp-saved{margin-left:0;width:100%}}
+
+.rep-filter{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--bdr);border-radius:14px;
+  padding:12px 16px;margin-bottom:16px;font-size:13.5px;color:var(--tx2);line-height:1.55}
+.rep-filter .ic{color:var(--acc);flex-shrink:0;margin-top:2px}
+.rep-filter b{color:var(--tx)}
 </style>
 </head>
 <body data-auth="user" class="with-nav">
@@ -1221,6 +1297,7 @@ body:not(.is-admin) #view-aturan .v-grid{grid-template-columns:1fr;max-width:760
     </div>
   </div>
   <div id="rep-body" hidden>
+    <div class="rep-filter" id="rep-filter"></div>
     <div class="rep-grid">
       <div class="v-card rep-card">
         <div class="rep-ic ppt"><i data-icon="presentation" data-size="22"></i></div>
@@ -1260,6 +1337,19 @@ body:not(.is-admin) #view-aturan .v-grid{grid-template-columns:1fr;max-width:760
   </div>
   <div class="prog-wrap"><div class="prog-fill" id="prog"></div></div>
 
+  <!-- Periode roster: pilih bulan & tahun, roster tiap bulan tersimpan -->
+  <div class="rp-bar" id="rp-bar">
+    <div class="rp-nav">
+      <button class="rp-step" onclick="stepMonth(-1)" title="Bulan sebelumnya" aria-label="Bulan sebelumnya"><i data-icon="chevron-left" data-size="18"></i></button>
+      <select id="rp-mon" onchange="pickMonth()" aria-label="Bulan"></select>
+      <select id="rp-year" onchange="pickMonth()" aria-label="Tahun"></select>
+      <button class="rp-step" onclick="stepMonth(1)" title="Bulan berikutnya" aria-label="Bulan berikutnya"><i data-icon="chevron-right" data-size="18"></i></button>
+    </div>
+    <div class="rp-info" id="rp-info"></div>
+    <select id="rp-ver" onchange="loadArchived(S.viewMonth, this.value)" hidden aria-label="Versi roster"></select>
+    <div class="rp-saved" id="rp-saved"></div>
+  </div>
+
   <!-- Tabs -->
   <div class="tabs" id="tabs" style="display:none">
     <div class="tab active" data-tab="roster" onclick="showTab('roster')">Roster</div>
@@ -1286,7 +1376,17 @@ body:not(.is-admin) #view-aturan .v-grid{grid-template-columns:1fr;max-width:760
           <div class="rsub" id="r-sub"></div></div>
         <button class="btn btn-sm" onclick="exportCSV()"><i data-icon="download" data-size="15"></i> Unduh CSV</button>
       </div>
-      <div class="legend" id="legend"></div>
+      <!-- Filter tampilan roster. Juga dipakai laporan PPT/Excel. -->
+      <div class="rf-bar">
+        <div class="rf-search"><i data-icon="search" data-size="16"></i>
+          <input type="search" id="rf-q" placeholder="Cari nama / ID" oninput="applyRFilter()"></div>
+        <select id="rf-team" onchange="applyRFilter()" hidden aria-label="Tim"></select>
+        <label class="rf-chk"><input type="checkbox" id="rf-abs" onchange="applyRFilter()"> Hanya yang punya cuti/izin/diklat/sakit</label>
+        <button class="btn btn-sm rf-reset" id="rf-reset" onclick="resetRFilter()" hidden><i data-icon="rotate-ccw" data-size="14"></i> Reset filter</button>
+      </div>
+      <div class="rf-status" id="rf-status"></div>
+      <div class="rf-info" id="rf-info"></div>
+      <div class="legend" id="legend" hidden></div>
       <div class="rscroll">
         <table class="rtbl">
           <thead id="rthead"></thead>
@@ -1384,6 +1484,14 @@ body:not(.is-admin) #view-aturan .v-grid{grid-template-columns:1fr;max-width:760
 </main>
 </section>
 </div><!-- .app-main -->
+
+<!-- Panel detail: sel roster / ringkasan bulanan personel -->
+<div class="dd-scrim" id="dd-scrim" onclick="closeDetail()"></div>
+<aside class="dd" id="dd" aria-hidden="true">
+  <div class="dd-head"><div id="dd-title"></div>
+    <button class="dd-x" onclick="closeDetail()" aria-label="Tutup"><i data-icon="x" data-size="18"></i></button></div>
+  <div class="dd-body" id="dd-body"></div>
+</aside>
 </div><!-- .shell -->
 
 
@@ -1426,6 +1534,22 @@ document.addEventListener('DOMContentLoaded', async () => {
   loadDemo();
   // Navigasi atas: Penjadwalan / Perbandingan berpindah mode tanpa memuat ulang
   window.addEventListener('hashchange', route);
+  document.getElementById('rtbody').addEventListener('click', e => {
+    const c = e.target.closest('.cell'), tr = e.target.closest('tr');
+    if (!tr) return;
+    if (c) openCellDetail(tr.dataset.pid, +c.dataset.d);
+    else if (e.target.closest('.pinfo')) openPersonDetail(tr.dataset.pid);
+  });
+  S.viewMonth = document.getElementById('month').value || new Date().toISOString().slice(0, 7);
+  document.getElementById('month').addEventListener('change', e => {
+    if (/^\d{4}-\d{2}$/.test(e.target.value) && e.target.value !== S.viewMonth) setViewMonth(e.target.value);
+  });
+  fetchArchive().then(() => {
+    // Buka roster terakhir yang tersimpan untuk bulan ini, atau bulan terbaru di arsip.
+    if (S.result) return;
+    const m = archiveOf(S.viewMonth) ? S.viewMonth : ((S.archive || [])[0] || {}).month;
+    if (m) setViewMonth(m); else showMonthEmpty(S.viewMonth);
+  });
   ['days', 'month'].forEach(id => document.getElementById(id)?.addEventListener('change', updateSummary));
   route();
   updateSummary();
@@ -2507,7 +2631,10 @@ function pollJob() {
     }
     if (d.status==='completed') {
       clearInterval(S.poll); S.result=d.result;
+      S.viewMonth = d.result.month || S.viewMonth;
       renderAll(d.result);
+      fetchArchive().then(renderPeriodInfo);
+      if (d.result.archive_error) notify('Roster selesai, tetapi gagal disimpan ke arsip: ' + d.result.archive_error, 'err');
       document.getElementById('run-btn').disabled=false;
       document.getElementById('run-btn').innerHTML=RUN_LABEL;
       notify('Optimisasi selesai.','ok');
@@ -2538,6 +2665,9 @@ function renderAll(res) {
   document.getElementById('empty').style.display='none';
   document.getElementById('roster-wrap').style.display='block';
   renderRoster(res); renderStats(res); renderBalance(res);
+  renderRFilter(res);
+  if (res.month && S.viewMonth !== res.month) { S.viewMonth = res.month; fillPeriodSelects(); }
+  renderPeriodInfo();
   updateSummary();
   renderConvergence(res); renderViolations(res); renderPersonnel(res);
   showTab('roster');
@@ -2567,11 +2697,11 @@ function renderRoster(res) {
   const {roster,shifts,stats} = res;
   const days = stats.days;
   applyShiftColors(shifts);
-  const [yr,mo] = (document.getElementById('month').value||'2026-04').split('-');
+  const [yr,mo] = (res.month||document.getElementById('month').value||'2026-04').split('-');
   document.getElementById('r-title').textContent=
     `Jadwal Kerja · ${stats.pattern_name || 'Pola kerja'}`;
   document.getElementById('r-sub').textContent=
-    `${days} hari | ${stats.personnel_count} personel | ${S.lastAlgoName || 'KMA'} Fitness ${stats.fitness_pct}%`;
+    `${monthName(res.month)} | ${days} hari | ${stats.personnel_count} personel | ${res.algorithm_name || S.lastAlgoName || 'KMA'} Fitness ${stats.fitness_pct}%`;
 
   const leg = document.getElementById('legend');
   leg.innerHTML='';
@@ -2616,19 +2746,19 @@ function renderRoster(res) {
   const ini=n=>n.split(' ').map(w=>w[0]||'').join('').toUpperCase().slice(0,2);
   Object.entries(roster).forEach(([pid,pd])=>{
     const tr=document.createElement('tr');
-    tr.innerHTML=`<td><div class="pinfo">
+    tr.dataset.pid=pid;
+    tr.innerHTML=`<td><div class="pinfo" title="Ringkasan bulanan">
       <div class="av">${ini(pd.name)}</div>
-      <div><div class="pn">${pd.name}</div><div class="pi">${pid}</div></div>
+      <div><div class="pn">${esc(pd.name)}</div><div class="pi">${pid}</div></div>
     </div></td>`;
     pd.schedule.forEach((sid,i)=>{
       const dt=new Date(+yr,+mo-1,i+1);
       const wk=dt.getDay()===0||dt.getDay()===6;
       const td=document.createElement('td');
       td.className=wk?'wknd':'';
-      const ABBR={OFF:'-',LEAVE:'CUT',PERMIT:'IZN',TRAINING:'DKL',SICK:'SKT'};
-      const lbl=ABBR[sid]||(S.shiftAbbr||{})[sid]||sid;
+      const lbl=cellLabel(sid);
       const sh=shifts.find(x=>x.id===sid);
-      td.innerHTML=`<div class="cell cell-${sid}" title="${esc(sh ? sh.name : (CODE_LBL[sid]||sid))}">${lbl}</div>`;
+      td.innerHTML=`<div class="cell cell-${sid}" data-d="${i}" data-code="${sid}" title="${i+1}: ${esc(sh ? sh.name : (CODE_LBL[sid]||sid))}">${lbl}</div>`;
       tr.appendChild(td);
     });
     tb.appendChild(tr);
@@ -3022,7 +3152,7 @@ function reportCtx() {
   (S.result?.shifts || []).forEach(sh => {
     colors[sh.id] = SCOL[sh.id];
   });
-  return {colors, vdesc: VDESC, user: window.Session?.user?.name || window.Session?.user?.username || ''};
+  return {colors, vdesc: VDESC, filter: reportFilter(), user: window.Session?.user?.name || window.Session?.user?.username || ''};
 }
 function renderReportView() {
   const has = !!S.result;
@@ -3030,6 +3160,12 @@ function renderReportView() {
   document.getElementById('rep-body').hidden = !has;
   if (!has) return;
   const A = RosterReport.analyze(S.result, {vdesc: VDESC});
+  const f = reportFilter();
+  document.getElementById('rep-filter').innerHTML =
+    `${Icons.svg('calendar-days', 17)}<span>Periode <b>${esc(monthName(S.result.month))}</b>` +
+    (S.result.archive ? ` · tersimpan ${esc(fmtSaved(S.result.archive.saved_at))}` : '') + `. ` +
+    (f ? `Laporan mengikuti filter di Hasil roster: <b>${esc(f.label)}</b>. <a href="#roster" class="dd-link">Ubah filter</a>`
+       : `Semua personel dan status ikut dalam laporan. Atur filter di <a href="#roster" class="dd-link">Hasil roster</a> bila perlu.`) + `</span>`;
   const st = S.result.stats;
   const k = (lbl, val, cls) => `<div class="rep-kpi ${cls || ''}"><small>${lbl}</small><b>${val}</b></div>`;
   document.getElementById('rep-kpis').innerHTML =
@@ -3122,6 +3258,326 @@ function applyImport(replace) {
   document.getElementById('imp-box').hidden = true;
 }
 
+/* ══════════════════════════════════════════════════════
+   PERIODE ROSTER (arsip per bulan)
+   Setiap roster yang selesai disimpan server ke bulan periodenya.
+   Pemilih bulan/tahun membuka roster bulan itu kembali.
+   ══════════════════════════════════════════════════════ */
+const BULAN_ID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+function monthName(m) { const [y, mo] = (m || '').split('-'); return mo ? `${BULAN_ID[+mo - 1]} ${y}` : ''; }
+function daysInMonth(m) { const [y, mo] = m.split('-').map(Number); return new Date(y, mo, 0).getDate(); }
+function fmtSaved(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return `${d.getDate()} ${BULAN_ID[d.getMonth()].slice(0, 3)} ${d.getFullYear()} ${String(d.getHours()).padStart(2, '0')}.${String(d.getMinutes()).padStart(2, '0')}`;
+}
+function archiveOf(m) { return (S.archive || []).find(x => x.month === m); }
+
+async function fetchArchive() {
+  try {
+    const r = await fetch('/api/rosters');
+    if (r.ok) S.archive = (await r.json()).months || [];
+  } catch (e) { /* arsip opsional */ }
+  fillPeriodSelects();
+}
+
+function fillPeriodSelects() {
+  const ms = document.getElementById('rp-mon'), ys = document.getElementById('rp-year');
+  if (!ms || !S.viewMonth) return;
+  const [vy, vm] = S.viewMonth.split('-').map(Number);
+  const saved = new Set((S.archive || []).map(a => a.month));
+  ms.innerHTML = BULAN_ID.map((b, i) => {
+    const key = `${vy}-${String(i + 1).padStart(2, '0')}`;
+    return `<option value="${i + 1}"${i + 1 === vm ? ' selected' : ''}>${b}${saved.has(key) ? ' (tersimpan)' : ''}</option>`;
+  }).join('');
+  const now = new Date().getFullYear();
+  const years = new Set([vy, now - 1, now, now + 1]);
+  (S.archive || []).forEach(a => years.add(+a.month.slice(0, 4)));
+  ys.innerHTML = [...years].sort().map(y => `<option${y === vy ? ' selected' : ''}>${y}</option>`).join('');
+}
+
+function pickMonth() {
+  const m = `${document.getElementById('rp-year').value}-${String(document.getElementById('rp-mon').value).padStart(2, '0')}`;
+  setViewMonth(m);
+}
+function stepMonth(dir) {
+  let [y, m] = S.viewMonth.split('-').map(Number);
+  m += dir; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; }
+  setViewMonth(`${y}-${String(m).padStart(2, '0')}`);
+}
+
+/* Pindah bulan: isian Periode ikut berubah, lalu roster bulan itu dibuka
+   dari arsip, atau tampil ajakan menyusun bila belum ada. */
+function setViewMonth(m, opts = {}) {
+  S.viewMonth = m;
+  const mi = document.getElementById('month'), di = document.getElementById('days');
+  if (mi && mi.value !== m) {
+    mi.value = m;
+    if (di) di.value = daysInMonth(m);
+    updateSummary();
+  }
+  fillPeriodSelects();
+  if (opts.keepResult) { renderPeriodInfo(); return; }
+  if (archiveOf(m)) loadArchived(m);
+  else showMonthEmpty(m);
+}
+
+async function loadArchived(m, version) {
+  try {
+    const r = await fetch(`/api/rosters/${m}` + (version ? `?version=${encodeURIComponent(version)}` : ''));
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || r.status);
+    if (S.viewMonth !== m) return;            // pengguna sudah pindah bulan
+    S.result = d.result;
+    renderAll(d.result);
+    const a = d.result.archive || {};
+    setStatus('ok', `Roster ${monthName(m)} dibuka dari arsip | Fitness: ${d.result.stats.fitness_pct}% | Pelanggaran: ${d.result.stats.total_violations}`, 100);
+  } catch (e) {
+    notify('Roster tidak bisa dibuka: ' + e.message, 'err');
+    showMonthEmpty(m);
+  }
+}
+
+function showMonthEmpty(m) {
+  S.result = null;
+  document.getElementById('tabs').style.display = 'none';
+  document.getElementById('roster-wrap').style.display = 'none';
+  document.getElementById('fpill').style.display = 'none';
+  document.querySelectorAll('.tp').forEach(p => p.classList.toggle('active', p.id === 'tab-roster'));
+  const em = document.getElementById('empty');
+  em.style.display = '';
+  em.querySelector('.e-title').textContent = `Belum ada roster untuk ${monthName(m)}`;
+  em.querySelector('.e-sub').innerHTML = `Periksa pola kerja, personel, dan aturan lewat menu di kiri, lalu susun roster untuk ${daysInMonth(m)} hari di bulan ini.` +
+    `<div><button class="btn btn-run" style="width:auto;display:inline-flex;margin-top:16px;padding:11px 20px" onclick="runFromNav()">${Icons.svg('play', 17)} Susun roster ${esc(monthName(m))}</button></div>`;
+  setStatus('', 'Siap.', 0);
+  renderPeriodInfo();
+  updateSummary();
+}
+
+function renderPeriodInfo() {
+  const m = S.viewMonth, a = archiveOf(m);
+  const info = document.getElementById('rp-info'), saved = document.getElementById('rp-saved'), ver = document.getElementById('rp-ver');
+  if (!info) return;
+  const days = S.result ? S.result.stats.days : daysInMonth(m);
+  info.innerHTML = `<b>${monthName(m)}</b> · ${days} hari · ` + (S.result ? 'roster tersedia' : 'belum ada roster');
+  const cur = S.result && S.result.archive;
+  saved.textContent = cur ? `Tersimpan ${fmtSaved(cur.saved_at)}${cur.saved_by ? ' oleh ' + cur.saved_by : ''}` :
+    (S.result ? 'Belum tersimpan di arsip' : '');
+  const vs = (a && a.versions) || [];
+  ver.hidden = vs.length < 2 || !S.result;
+  if (!ver.hidden) {
+    ver.innerHTML = vs.map((v, i) => `<option value="${esc(v.id)}"${cur && cur.id === v.id ? ' selected' : ''}>` +
+      `Versi ${vs.length - i}${i === 0 ? ' (terbaru)' : ''} · ${esc(fmtSaved(v.saved_at))} · ${esc(v.algorithm)} ${v.fitness_pct}%</option>`).join('');
+  }
+}
+
+/* ══════════════════════════════════════════════════════
+   FILTER ROSTER
+   Status yang tidak dicentang dibuat redup (tidak disembunyikan).
+   Filter personel menyembunyikan baris. Laporan mengikuti filter ini.
+   ══════════════════════════════════════════════════════ */
+const ABS_CODES = ['OFF', 'LEAVE', 'PERMIT', 'TRAINING', 'SICK'];
+function rfState() { return S.rf || (S.rf = {off: new Set()}); }
+
+function renderRFilter(res) {
+  const st = rfState(), dist = res.stats.shift_distribution || {};
+  const pills = res.shifts.map(s => ({code: s.id, label: s.name, sub: `${fh(s.start)}-${fh(s.end)}`}))
+    .concat(ABS_CODES.map(c => ({code: c, label: CODE_LBL[c] || c})));
+  document.getElementById('rf-status').innerHTML = pills.map(p =>
+    `<label class="rf-pill${st.off.has(p.code) ? ' off' : ''}" title="${p.sub ? esc(p.label + ' ' + p.sub) : esc(p.label)}">` +
+    `<input type="checkbox" value="${p.code}"${st.off.has(p.code) ? '' : ' checked'} onchange="toggleRStatus(this)">` +
+    `<span class="sw" style="background:${SCOL[p.code] || '#94a3b8'}"></span>${esc(p.label)}` +
+    (p.sub ? ` <span class="n">${p.sub}</span>` : '') + ` <span class="n">${dist[p.code] || 0}</span></label>`).join('');
+  const teams = [...new Set(Object.values(res.roster).map(p => p.sector || 'UMUM'))].sort();
+  const tsel = document.getElementById('rf-team');
+  tsel.hidden = teams.length < 2;
+  if (!tsel.hidden) {
+    const cur = tsel.value;
+    tsel.innerHTML = '<option value="">Semua tim</option>' + teams.map(t => `<option${t === cur ? ' selected' : ''}>${esc(t)}</option>`).join('');
+  }
+  applyRFilter();
+}
+function toggleRStatus(inp) {
+  const st = rfState();
+  if (inp.checked) st.off.delete(inp.value); else st.off.add(inp.value);
+  inp.closest('.rf-pill').classList.toggle('off', !inp.checked);
+  applyRFilter();
+}
+function resetRFilter() {
+  rfState().off.clear();
+  document.getElementById('rf-q').value = '';
+  document.getElementById('rf-abs').checked = false;
+  document.getElementById('rf-team').value = '';
+  if (S.result) renderRFilter(S.result);
+}
+function rfVisibleIds() {
+  if (!S.result) return [];
+  const q = (document.getElementById('rf-q')?.value || '').trim().toLowerCase();
+  const team = document.getElementById('rf-team')?.value || '';
+  const abs = document.getElementById('rf-abs')?.checked;
+  return Object.entries(S.result.roster).filter(([pid, p]) =>
+    (!q || pid.toLowerCase().includes(q) || (p.name || '').toLowerCase().includes(q)) &&
+    (!team || (p.sector || 'UMUM') === team) &&
+    (!abs || p.schedule.some(c => c === 'LEAVE' || c === 'PERMIT' || c === 'TRAINING' || c === 'SICK'))
+  ).map(([pid]) => pid);
+}
+function applyRFilter() {
+  if (!S.result) return;
+  const st = rfState(), vis = new Set(rfVisibleIds()), total = Object.keys(S.result.roster).length;
+  document.querySelectorAll('#rtbody tr').forEach(tr => tr.classList.toggle('rf-hide', !vis.has(tr.dataset.pid)));
+  document.querySelectorAll('#rtbody .cell').forEach(c => c.classList.toggle('dim', st.off.has(c.dataset.code)));
+  const offNames = [...st.off].map(c => (S.result.shifts.find(s => s.id === c) || {}).name || CODE_LBL[c] || c);
+  const filtered = vis.size < total || st.off.size > 0;
+  document.getElementById('rf-info').textContent = `Menampilkan ${vis.size} dari ${total} personel` +
+    (offNames.length ? ` · diredupkan: ${offNames.join(', ')}` : '') + ' · klik sel atau nama untuk detail';
+  document.getElementById('rf-reset').hidden = !filtered;
+}
+function reportFilter() {
+  if (!S.result) return null;
+  const st = rfState(), ids = rfVisibleIds(), total = Object.keys(S.result.roster).length;
+  const off = [...st.off];
+  if (ids.length === total && !off.length) return null;
+  const parts = [];
+  const q = (document.getElementById('rf-q')?.value || '').trim();
+  const team = document.getElementById('rf-team')?.value || '';
+  if (q) parts.push(`cari "${q}"`);
+  if (team) parts.push(`tim ${team}`);
+  if (document.getElementById('rf-abs')?.checked) parts.push('yang punya cuti/izin/diklat/sakit');
+  const offNames = off.map(c => (S.result.shifts.find(s => s.id === c) || {}).name || CODE_LBL[c] || c);
+  if (offNames.length) parts.push('tanpa ' + offNames.join(', '));
+  return {ids: ids.length === total ? null : ids, off, label: `${ids.length} dari ${total} personel` + (parts.length ? ' (' + parts.join('; ') + ')' : '')};
+}
+
+/* ══════════════════════════════════════════════════════
+   PANEL DETAIL: sel (orang x tanggal) dan ringkasan bulanan
+   ══════════════════════════════════════════════════════ */
+function cellLabel(code) {
+  const ABBR = {OFF: '-', LEAVE: 'CUT', PERMIT: 'IZN', TRAINING: 'DKL', SICK: 'SKT'};
+  return ABBR[code] || (S.shiftAbbr || {})[code] || code;
+}
+function dayMeta(res, d) {         // d mulai 0
+  const [y, m] = (res.month || '').split('-').map(Number);
+  const dt = new Date(y, m - 1, d + 1);
+  return {date: `${DAYS7[dt.getDay()]}, ${d + 1} ${BULAN_ID[m - 1]} ${y}`, weekend: dt.getDay() === 0 || dt.getDay() === 6};
+}
+function openDetail(title, sub, html) {
+  document.getElementById('dd-title').innerHTML = `<h3>${esc(title)}</h3>${sub ? `<small>${sub}</small>` : ''}`;
+  document.getElementById('dd-body').innerHTML = html;
+  document.body.classList.add('dd-open');
+  document.getElementById('dd').setAttribute('aria-hidden', 'false');
+}
+function closeDetail() {
+  document.body.classList.remove('dd-open');
+  document.getElementById('dd').setAttribute('aria-hidden', 'true');
+  document.querySelectorAll('#rtbody .cell.sel').forEach(c => c.classList.remove('sel'));
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });
+
+function ruleCfg(res) {
+  const C = res.constraints || {}, high = (res.stats.category || 'high') === 'high';
+  return {
+    maxConsec: high ? C.max_consecutive_high : C.max_consecutive_low_medium,
+    maxWeekly: high ? C.max_weekly_hours_high : C.max_weekly_hours_low_medium,
+    minRest: C.min_rest_between_shifts, maxNights: C.max_consecutive_night,
+    min: C.min_controllers_per_shift, target: C.target_controllers_per_shift,
+  };
+}
+function runAround(sched, d, test) {   // panjang blok berturut yang memuat hari d
+  let a = d, b = d;
+  while (a > 0 && test(sched[a - 1])) a--;
+  while (b < sched.length - 1 && test(sched[b + 1])) b++;
+  return {start: a, end: b, len: b - a + 1, pos: d - a + 1};
+}
+const chk = (cls, text) => `<div class="dd-check ${cls}">${Icons.svg(cls === 'ok' ? 'circle-check' : cls === 'info' ? 'info' : 'triangle-alert', 16)}<span>${text}</span></div>`;
+
+function openCellDetail(pid, d) {
+  const res = S.result; if (!res) return;
+  const p = res.roster[pid], sched = p.schedule, code = sched[d];
+  const shifts = res.shifts, sh = shifts.find(s => s.id === code), R = ruleCfg(res), meta = dayMeta(res, d);
+  const isWork = c => shifts.some(s => s.id === c);
+  document.querySelectorAll('#rtbody .cell.sel').forEach(c => c.classList.remove('sel'));
+  document.querySelector(`#rtbody tr[data-pid="${CSS.escape(pid)}"] .cell[data-d="${d}"]`)?.classList.add('sel');
+  let h = `<div class="dd-sec"><div class="dd-status"><div class="cell cell-${code}">${esc(cellLabel(code))}</div><div>` +
+    `<b>${esc(sh ? sh.name : (CODE_LBL[code] || code))}</b>` +
+    (sh ? `${fh(sh.start)}-${fh(sh.end)} · ${sh.duration} jam${sh.is_night ? ' · shift malam' : ''}` : (meta.weekend ? 'Akhir pekan' : 'Tidak bertugas')) +
+    `</div></div></div>`;
+  const checks = [];
+  if (sh) {
+    const same = Object.values(res.roster).filter(x => x.schedule[d] === code && (x.sector || 'UMUM') === (p.sector || 'UMUM')).length;
+    checks.push(same < R.min ? chk('bad', `Orang di shift ini: <b>${same}</b>, di bawah minimum ${R.min}.`) :
+      same < R.target ? chk('warn', `Orang di shift ini: <b>${same}</b>, di bawah target ${R.target} (minimum ${R.min} terpenuhi).`) :
+      chk('ok', `Orang di shift ini: <b>${same}</b> (target ${R.target}).`));
+    const run = runAround(sched, d, isWork);
+    checks.push(chk(run.len > R.maxConsec ? 'bad' : 'ok', `Hari kerja ke-${run.pos} dari blok ${run.len} hari berturut (tanggal ${run.start + 1}-${run.end + 1}). Batas ${R.maxConsec} hari.`));
+    let pd = -1;
+    for (let k = d - 1; k >= Math.max(0, d - 2); k--) if (isWork(sched[k])) { pd = k; break; }
+    if (pd >= 0) {
+      const ps = shifts.find(s => s.id === sched[pd]);
+      const gap = (d * 24 + sh.start) - (pd * 24 + ps.start + ps.duration);
+      checks.push(chk(gap < R.minRest ? 'bad' : 'ok', `Jeda dari shift sebelumnya (${esc(ps.name)}, tgl ${pd + 1}): <b>${+gap.toFixed(1)} jam</b>. Minimum ${R.minRest} jam.`));
+    } else checks.push(chk('ok', 'Tidak ada shift dalam 2 hari sebelumnya.'));
+    let wk = 0;
+    for (let k = Math.max(0, d - 6); k <= d; k++) { const s = shifts.find(x => x.id === sched[k]); if (s) wk += s.duration; }
+    checks.push(chk(wk > R.maxWeekly ? 'bad' : 'ok', `Jam kerja 7 hari terakhir (tgl ${Math.max(0, d - 6) + 1}-${d + 1}): <b>${wk} jam</b>. Batas ${R.maxWeekly} jam.`));
+    if (sh.is_night) {
+      const nr = runAround(sched, d, c => (shifts.find(s => s.id === c) || {}).is_night);
+      checks.push(chk(nr.len > R.maxNights ? 'bad' : 'ok', `Malam ke-${nr.pos} dari ${nr.len} malam berturut. Batas ${R.maxNights}.`));
+    }
+  } else if (code !== 'OFF') {
+    const run = runAround(sched, d, c => c === code);
+    checks.push(chk('info', `${CODE_LBL[code]} tanggal ${run.start + 1}-${run.end + 1} (${run.len} hari).`));
+  } else {
+    const run = runAround(sched, d, c => !isWork(c));
+    checks.push(chk('info', `Tidak bertugas ${run.len} hari berturut (tanggal ${run.start + 1}-${run.end + 1}).`));
+  }
+  h += `<div class="dd-sec"><h4>Pemeriksaan aturan hari ini</h4>${checks.join('')}</div>`;
+  const ctx = [-1, 1].map(k => d + k).filter(k => k >= 0 && k < sched.length)
+    .map(k => `<span class="dd-link" onclick="openCellDetail('${esc(pid)}',${k})">Tgl ${k + 1}: ${esc((shifts.find(s => s.id === sched[k]) || {}).name || CODE_LBL[sched[k]] || sched[k])}</span>`).join(' · ');
+  h += `<div class="dd-sec"><h4>Hari sekitar</h4>${ctx}</div>`;
+  h += `<div class="dd-sec"><span class="dd-link" onclick="openPersonDetail('${esc(pid)}')">Lihat ringkasan bulanan ${esc(p.name)}</span></div>`;
+  openDetail(p.name, `${esc(pid)} · ${meta.date}`, h);
+}
+
+function openPersonDetail(pid) {
+  const res = S.result; if (!res) return;
+  const p = res.roster[pid], sched = p.schedule, shifts = res.shifts, R = ruleCfg(res);
+  const ps = (res.stats.personnel_stats || []).find(x => x.id === pid) || {};
+  const isWork = c => shifts.some(s => s.id === c);
+  let longest = 0, cur = 0, wkOff = 0;
+  sched.forEach((c, i) => {
+    cur = isWork(c) ? cur + 1 : 0; longest = Math.max(longest, cur);
+    if (!isWork(c) && dayMeta(res, i).weekend) wkOff++;
+  });
+  const hours = sched.reduce((a, c) => a + ((shifts.find(s => s.id === c) || {}).duration || 0), 0);
+  const kv = (l, v) => `<div><small>${l}</small><b>${v}</b></div>`;
+  let h = `<div class="dd-sec"><div class="dd-kv">` +
+    kv('Hari kerja', sched.filter(isWork).length) + kv('Jam kerja', hours + ' jam') +
+    kv('Shift malam', sched.filter(c => (shifts.find(s => s.id === c) || {}).is_night).length) +
+    kv('Libur', sched.filter(c => c === 'OFF').length) +
+    kv('Libur akhir pekan', wkOff + ' hari') + kv('Blok kerja terpanjang', longest + ' hari') +
+    `</div></div>`;
+  h += `<div class="dd-sec"><h4>Per shift</h4><div class="dd-kv">` +
+    shifts.map(s => kv(`${esc(s.name)} (${fh(s.start)}-${fh(s.end)})`, sched.filter(c => c === s.id).length + ' kali')).join('') + `</div></div>`;
+  const ranges = code => {
+    const out = []; let i = 0;
+    while (i < sched.length) { if (sched[i] === code) { let j = i; while (j + 1 < sched.length && sched[j + 1] === code) j++; out.push(j > i ? `${i + 1}-${j + 1}` : `${i + 1}`); i = j + 1; } else i++; }
+    return out.join(', ');
+  };
+  const abs = ['LEAVE', 'PERMIT', 'TRAINING', 'SICK'].map(c => [c, ranges(c)]).filter(x => x[1]);
+  h += `<div class="dd-sec"><h4>Cuti, izin, diklat, sakit</h4>` +
+    (abs.length ? `<ul class="dd-list">${abs.map(([c, r]) => `<li>${CODE_LBL[c]}: tanggal ${r}</li>`).join('')}</ul>` : 'Tidak ada.') + `</div>`;
+  const v = Object.entries(ps.violations || {}).filter(([, n]) => n > 0);
+  h += `<div class="dd-sec"><h4>Pelanggaran aturan</h4>` +
+    (v.length ? v.map(([k, n]) => chk((VDESC[k] || {}).hard ? 'bad' : 'warn', `${esc((VDESC[k] || {}).label || k)}: <b>${n}</b>`)).join('')
+             : chk('ok', 'Tidak ada pelanggaran yang tercatat untuk orang ini.')) + `</div>`;
+  const [y, m] = res.month.split('-').map(Number);
+  const first = new Date(y, m - 1, 1).getDay(), lead = (first + 6) % 7;
+  let cal = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map(d => `<div class="h">${d}</div>`).join('') + '<div class="e"></div>'.repeat(lead);
+  sched.forEach((c, i) => { cal += `<div class="cell cell-${c}" title="${i + 1}" onclick="openCellDetail('${esc(pid)}',${i})">${i + 1}</div>`; });
+  h += `<div class="dd-sec"><h4>Kalender ${monthName(res.month)}</h4><div class="dd-strip">${cal}</div></div>`;
+  openDetail(p.name, `${esc(pid)}${p.sector && p.sector !== 'UMUM' ? ' · ' + esc(p.sector) : ''} · ${monthName(res.month)}`, h);
+}
+
 // ── UI HELPERS ────────────────────────────────────────
 /* ── MODE: penjadwalan vs perbandingan ────────────────────────
    Perbandingan adalah mode tersendiri. Saat aktif, seluruh tab roster
@@ -3144,6 +3600,8 @@ function setMode(m) {
   const cmp = document.getElementById('tab-compare');
   const tabs = document.getElementById('tabs');
 
+  const rpb = document.getElementById('rp-bar');
+  if (rpb) rpb.hidden = m === 'compare';
   if (m === 'compare') {
     tabs.style.display = 'none';
     document.querySelectorAll('.tp').forEach(p => p.classList.remove('active'));
