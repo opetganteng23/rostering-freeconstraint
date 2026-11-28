@@ -1,3 +1,6 @@
+<!DOCTYPE html>
+<html lang="id" class="auth-pending">
+<head>
 {% include 'partials/head.html' %}
 <title>Eksperimen Constraint</title>
 <style>
@@ -93,7 +96,8 @@ th{font-family:var(--mono);font-size:9px;letter-spacing:.1em;
   --tx:#111827;--tx2:#4b5563;--tx3:#9aa3af;--ac:#0b7a93;--mono:var(--font)}
 body{font-family:var(--font)}
 </style>
-
+</head>
+<body data-auth="admin">
 {% set active = 'eksperimen' %}
 {% include 'partials/topbar.html' %}
 <div class="wrap">
@@ -481,3 +485,5 @@ function interpret(runs, res) {
 
 loadScenarios();
 </script>
+</body>
+</html>

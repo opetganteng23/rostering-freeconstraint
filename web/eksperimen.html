@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="id" class="auth-pending">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f7f8fa">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/ui.css">
+<script src="/static/js/icons.js"></script>
+<script src="/static/js/session.js" defer></script>
+<link rel="icon" href="/static/img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
+<title>Eksperimen Constraint</title>
+<style>
+:root{
+  --bg:#0f1115; --bg2:#171a21; --bg3:#1e222b; --bd:#2a2f3a;
+  --tx:#e6e9ef; --tx2:#a0a7b4; --tx3:#6b7280;
+  --ac:#3b82f6; --ok:#22c55e; --wr:#f59e0b; --er:#ef4444; --pu:#a855f7;
+  --mono:'SF Mono',Monaco,'Cascadia Code',monospace;
+}
+@media (prefers-color-scheme:light){
+  :root:not([data-theme="dark"]){
+    --bg:#f6f7f9; --bg2:#fff; --bg3:#eef1f5; --bd:#d8dde5;
+    --tx:#1a1d23; --tx2:#4b5563; --tx3:#8b95a5;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1115; --bg2:#171a21; --bg3:#1e222b; --bd:#2a2f3a;
+  --tx:#e6e9ef; --tx2:#a0a7b4; --tx3:#6b7280;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  font-size:14px;line-height:1.55}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 22px 60px}
+a{color:var(--ac)}
+h1{font-size:23px;margin:0 0 6px}
+.sub{color:var(--tx2);font-size:13px;margin-bottom:22px}
+.back{display:inline-block;margin-bottom:18px;font-size:13px;text-decoration:none}
+.back:hover{text-decoration:underline}
+
+.card{background:var(--bg2);border:1px solid var(--bd);border-radius:12px;
+  padding:18px 20px;margin-bottom:16px}
+.sec-title{font-family:var(--mono);font-size:9px;letter-spacing:.15em;
+  color:var(--tx3);text-transform:uppercase;margin-bottom:12px}
+
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+label{display:block;font-size:11px;color:var(--tx2);margin-bottom:4px}
+input,select{width:100%;padding:8px 10px;background:var(--bg3);color:var(--tx);
+  border:1px solid var(--bd);border-radius:7px;font-size:13px;font-family:inherit}
+input:focus,select:focus{outline:none;border-color:var(--ac)}
+
+.btn{width:100%;padding:11px;border:none;border-radius:8px;font-size:14px;
+  font-weight:600;cursor:pointer;font-family:inherit;
+  background:#0b7a93;color:#fff}
+.btn:hover:not(:disabled){filter:brightness(1.12)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+
+.scen{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;
+  border:1px solid var(--bd);border-radius:9px;margin-bottom:9px;background:var(--bg3)}
+.scen input{width:auto;margin-top:3px;flex:none}
+.scen-b{flex:1}
+.scen-n{font-weight:600;font-size:14px}
+.scen-d{font-size:12px;color:var(--tx2);margin-top:3px}
+.scen-q{font-size:12px;color:var(--ac);margin-top:5px;font-style:italic}
+.pill{display:inline-block;font-family:var(--mono);font-size:10px;
+  padding:2px 7px;border-radius:20px;background:var(--bd);color:var(--tx2);
+  margin:4px 4px 0 0}
+
+.bar{height:5px;background:var(--bd);border-radius:3px;overflow:hidden;margin:14px 0 8px}
+.bar i{display:block;height:100%;background:var(--pu);width:0;transition:width .35s}
+.stat{font-size:12px;color:var(--tx2);font-family:var(--mono)}
+
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--bd);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{font-family:var(--mono);font-size:9px;letter-spacing:.1em;
+  color:var(--tx3);text-transform:uppercase}
+.tw{overflow-x:auto}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.rc{border:1px solid var(--bd);border-radius:10px;padding:14px 16px;background:var(--bg3)}
+.rc.ok{border-color:var(--ok);box-shadow:0 0 0 1px #22c55e33}
+.rc.no{border-color:var(--er);box-shadow:0 0 0 1px #ef444433}
+.rc-n{font-size:15px;font-weight:600;margin-bottom:9px}
+.rc-r{display:flex;justify-content:space-between;font-size:12.5px;padding:2px 0}
+.rc-r b{font-variant-numeric:tabular-nums}
+.badge{display:inline-block;font-size:10px;font-family:var(--mono);
+  padding:3px 9px;border-radius:20px;letter-spacing:.06em}
+.badge.ok{background:#22c55e22;color:var(--ok)}
+.badge.no{background:#ef444422;color:var(--er)}
+
+.note{padding:13px 16px;border-left:3px solid var(--ac);background:var(--bg3);
+  border-radius:0 8px 8px 0;font-size:12.5px;line-height:1.65;color:var(--tx2)}
+.note b{color:var(--tx)}
+.note code{font-family:var(--mono);font-size:11.5px;background:var(--bd);
+  padding:1px 5px;border-radius:4px}
+.hide{display:none}
+.log{max-height:150px;overflow:auto;font-family:var(--mono);font-size:11px;
+  background:var(--bg3);border-radius:7px;padding:10px;margin-top:10px}
+.log div{padding:1px 0;color:var(--tx2)}
+/* Tema terang mengikuti halaman lain */
+:root,:root[data-theme="dark"]{--bg:#f7f8fa;--bg2:#fff;--bg3:#f2f4f6;--bd:#e6e8ec;
+  --tx:#111827;--tx2:#4b5563;--tx3:#9aa3af;--ac:#0b7a93;--mono:var(--font)}
+body{font-family:var(--font)}
+</style>
+</head>
+<body data-auth="admin">
+
+
+<div class="topbar" role="banner">
+  
+<a class="ui-brand" href="/app" aria-label="AILO Rostering">
+  <img src="/static/img/logo-ailo.png" alt="AILO">
+  <span class="brand-sep"></span><span class="brand-name">Rostering</span>
+</a>
+  <nav class="topnav">
+    <a href="/app" id="nav-roster" class="">
+      <i data-icon="calendar-days"></i><span>Penjadwalan</span></a>
+    <a href="/app#perbandingan" id="nav-compare" data-role="admin" hidden class="">
+      <i data-icon="git-compare"></i><span>Perbandingan</span></a>
+    <a href="/eksperimen" data-role="admin" hidden class="active">
+      <i data-icon="flask-conical"></i><span>Eksperimen</span></a>
+    <a href="/users" data-role="admin" hidden class="">
+      <i data-icon="users"></i><span>Pengguna</span></a>
+  </nav>
+  <div class="topbar-right">
+    <div class="user-chip" id="user-chip" hidden>
+      <span class="avatar" id="uc-av"></span>
+      <span class="uc-txt"><div class="nm" id="uc-nm"></div><div class="rl" id="uc-rl"></div></span>
+      <a href="/logout" title="Keluar" aria-label="Keluar"><i data-icon="log-out" data-size="17"></i></a>
+    </div>
+  </div>
+</div>
+<div class="wrap">
+
+  <h1>Eksperimen Reklasifikasi Constraint</h1>
+  <div class="sub">
+    Menguji apa yang terjadi bila soft constraint dinaikkan menjadi hard
+    constraint. Halaman ini terpisah dari sistem utama, tidak ada
+    konfigurasi halaman utama yang terpengaruh.
+  </div>
+
+  <!-- KONFIGURASI -->
+  <div class="card">
+    <div class="sec-title">Konfigurasi</div>
+    <div class="row">
+      <div>
+        <label>Algoritma</label>
+        <select id="algo">
+          <option value="__all__">Semua algoritma (5)</option>
+          <option value="hsa" selected>HSA (murni)</option>
+          <option value="ga">GA (klasik)</option>
+          <option value="nsga2">NSGA-II</option>
+          <option value="kma">KMA</option>
+          <option value="vns">VNS</option>
+        </select>
+      </div>
+      <div>
+        <label>Jumlah personel</label>
+        <input type="number" id="npers" value="50" min="30" max="120"
+               >
+      </div>
+      <div>
+        <label>Jumlah hari</label>
+        <input type="number" id="days" value="30" min="7" max="31"
+               >
+      </div>
+      <div>
+        <label>Iterasi (NI)</label>
+        <input type="number" id="ni" value="100" min="10" max="2000">
+      </div>
+      <div>
+        <label>HMS / Populasi</label>
+        <input type="number" id="pop" value="10" min="4" max="50">
+      </div>
+    </div>
+  </div>
+
+  <!-- SKENARIO -->
+  <div class="card">
+    <div class="sec-title">Skenario yang diuji</div>
+    <div id="scen-list"></div>
+    <button class="btn" id="run-btn" onclick="runExp()" style="margin-top:14px">
+      Jalankan Eksperimen
+    </button>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="stat" id="stat">Siap dijalankan.</div>
+    <div class="log hide" id="log"></div>
+  </div>
+
+  <!-- HASIL -->
+  <div id="result" class="hide">
+    <div class="card">
+      <div class="sec-title">Ringkasan per Skenario</div>
+      <div class="cards" id="rcards"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">Tabel Perbandingan Skenario</div>
+      <div class="tw"><table id="rtable"></table></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">Rincian Pelanggaran per Constraint</div>
+      <div class="tw"><table id="rviol"></table></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">Interpretasi</div>
+      <div class="note" id="rnote"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let SCEN = [];
+const ALGO_LABEL = {
+  hsa:'HSA (murni)', ga:'GA (klasik)',
+  nsga2:'NSGA-II', kma:'KMA', vns:'VNS'
+};
+
+/* Muat daftar skenario dari server. */
+async function loadScenarios() {
+  const r = await fetch('/api/scenarios');
+  const d = await r.json();
+  SCEN = d.scenarios;
+
+  document.getElementById('scen-list').innerHTML = SCEN.map(s => `
+    <label class="scen">
+      <input type="checkbox" class="sc" value="${s.key}" checked>
+      <div class="scen-b">
+        <div class="scen-n">${s.name}</div>
+        <div class="scen-d">${s.desc}</div>
+        <div class="scen-q">${s.question}</div>
+        <div>
+          <span class="pill">${s.n_hard} hard</span>
+          <span class="pill">${s.n_soft} soft</span>
+          ${s.promoted_label.map(l=>`<span class="pill">Wajib: ${l}</span>`).join('')}
+        </div>
+      </div>
+    </label>`).join('');
+}
+
+function addLog(msg) {
+  const el = document.getElementById('log');
+  el.classList.remove('hide');
+  const d = document.createElement('div');
+  d.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  el.appendChild(d); el.scrollTop = el.scrollHeight;
+}
+
+function setStat(txt, pct) {
+  document.getElementById('stat').textContent = txt;
+  document.getElementById('bar').style.width = (pct||0) + '%';
+}
+
+/* Jalankan eksperimen pada seluruh skenario terpilih. */
+async function runExp() {
+  const picked = [...document.querySelectorAll('.sc:checked')].map(c=>c.value);
+  if (!picked.length) { alert('Pilih minimal satu skenario.'); return; }
+
+  const btn = document.getElementById('run-btn');
+  btn.disabled = true; btn.textContent = 'Menjalankan...';
+  document.getElementById('result').classList.add('hide');
+  document.getElementById('log').innerHTML = '';
+  setStat('Menyiapkan data...', 0);
+
+  const npers = parseInt(document.getElementById('npers').value);
+  const days  = parseInt(document.getElementById('days').value);
+
+  try {
+    // Dataset diambil dari endpoint demo agar identik dengan halaman utama
+    const dr = await fetch(`/api/demo?category=high&days=${days}&n=${npers}`);
+    const demo = await dr.json();
+    let pers = demo.personnel || [];
+    if (pers.length > npers) pers = pers.slice(0, npers);
+
+    // Jumlah yang benar-benar dipakai bisa berbeda dari yang diminta
+    // (mis. dibatasi konfigurasi sektor). Perbedaan itu harus terlihat,
+    // bukan disembunyikan, karena mempengaruhi interpretasi hasil.
+    if (pers.length !== npers) {
+      addLog(`PERHATIAN: diminta ${npers} personel, tersedia ${pers.length}.`);
+    }
+    addLog(`Dataset: ${pers.length} personel, ${days} hari`);
+
+    const sel = document.getElementById('algo').value;
+    const algos = (sel === '__all__') ? Object.keys(ALGO_LABEL) : [sel];
+
+    const params = {
+      ni:  parseInt(document.getElementById('ni').value),
+      hms: parseInt(document.getElementById('pop').value),
+      pop_size: parseInt(document.getElementById('pop').value),
+    };
+    // Checkpoint yang benar-benar cocok dengan ukuran saat ini; bila
+    addLog(`Algoritma: ${algos.map(a=>ALGO_LABEL[a]).join(', ')}`);
+
+    // Beberapa algoritma dijalankan berurutan; hasilnya digabung agar
+    // tabel dapat membandingkan algoritma DAN skenario sekaligus.
+    ALL_RUNS = [];
+    QUEUE = algos.map(a => ({
+      algorithm: a,
+      category: 'high', days, month: '2026-04',
+      personnel: pers, scenarios: picked, algo_params: params
+    }));
+    QUEUE_TOTAL = QUEUE.length;
+    runNext();
+  } catch(e) {
+    setStat('Error: ' + e.message, 0);
+    addLog('ERROR: ' + e.message);
+    btn.disabled = false; btn.textContent = 'Jalankan Eksperimen';
+  }
+}
+
+let QUEUE = [], QUEUE_TOTAL = 0, ALL_RUNS = [], LAST_META = null;
+
+/* Jalankan permintaan berikutnya dalam antrian algoritma. */
+async function runNext() {
+  if (!QUEUE.length) {
+    finishAll();
+    return;
+  }
+  const body = QUEUE.shift();
+  const done = QUEUE_TOTAL - QUEUE.length;
+  setStat(`Menjalankan ${ALGO_LABEL[body.algorithm]} (${done}/${QUEUE_TOTAL})`,
+          Math.round((done - 1) / QUEUE_TOTAL * 100));
+
+  try {
+    const r = await fetch('/api/experiment', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(body)});
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    poll(d.job_id, body.algorithm);
+  } catch(e) {
+    setStat('Error: ' + e.message, 0);
+    addLog('ERROR: ' + e.message);
+    resetBtn();
+  }
+}
+
+function resetBtn() {
+  const b = document.getElementById('run-btn');
+  b.disabled = false; b.textContent = 'Jalankan Eksperimen';
+}
+
+/* Seluruh antrian selesai: gabungkan dan tampilkan. */
+function finishAll() {
+  resetBtn();
+  setStat('Selesai.', 100);
+  if (ALL_RUNS.length && LAST_META) {
+    render({ ...LAST_META, runs: ALL_RUNS });
+  }
+}
+
+const seen = {};
+async function poll(jid, algoKey) {
+  try {
+    const r = await fetch('/api/job/' + jid);
+
+    // Job tidak dikenal server: daftar job disimpan di memori sehingga
+    // hilang saat server restart. Hentikan antrian dan beri tahu.
+    if (r.status === 404) {
+      QUEUE = [];
+      setStat('Job terputus: server restart. Jalankan ulang.', 0);
+      addLog('ERROR: job hilang karena server restart.');
+      resetBtn();
+      return;
+    }
+
+    const d = await r.json();
+
+    if (d.status === 'running') {
+      setStat(`Menjalankan${d.current ? ': ' + d.current : ''}`, d.progress);
+      (d.log||[]).forEach(l => {
+        const k = l.phase + l.scenario;
+        if (l.phase === 'done' && !seen[k]) {
+          seen[k] = 1;
+          addLog(`${l.scenario}: fitness=${l.fitness} hard=${l.hard} soft=${l.soft} `
+               + `${l.feasible ? 'FEASIBLE' : 'INFEASIBLE'} (${l.elapsed}s)`);
+        }
+      });
+      setTimeout(()=>poll(jid, algoKey), 1200);
+      return;
+    }
+
+    if (d.status === 'error') {
+      setStat('Error: ' + d.error, 0);
+      addLog('ERROR: ' + d.error);
+      resetBtn();
+      return;
+    }
+
+    // Tandai tiap hasil dengan algoritmanya, agar dapat dibedakan
+    // ketika beberapa algoritma digabung dalam satu tabel.
+    const res = d.result;
+    const many = QUEUE_TOTAL > 1;
+    res.runs.forEach(r => {
+      r.algorithm = algoKey;
+      r.algo_label = ALGO_LABEL[algoKey] || algoKey;
+      r.display = many ? `${r.algo_label} - ${r.name}` : r.name;
+      ALL_RUNS.push(r);
+    });
+    LAST_META = res;
+
+    runNext();
+  } catch(e) { setTimeout(()=>poll(jid, algoKey), 2000); }
+}
+
+/* Tampilkan seluruh hasil eksperimen. */
+function render(res) {
+  document.getElementById('result').classList.remove('hide');
+  const runs = res.runs;
+
+  // --- kartu ringkasan ---
+  document.getElementById('rcards').innerHTML = runs.map(e => `
+    <div class="rc ${e.feasible?'ok':'no'}">
+      <div class="rc-n">${e.display || e.name}</div>
+      <div style="margin-bottom:9px">
+        <span class="badge ${e.feasible?'ok':'no'}">
+          ${e.feasible ? 'FEASIBLE' : 'INFEASIBLE'}</span>
+      </div>
+      <div class="rc-r"><span>Fitness</span><b>${(e.fitness*100).toFixed(2)}%</b></div>
+      <div class="rc-r"><span>Hard violation</span>
+        <b style="color:${e.hard===0?'var(--ok)':'var(--er)'}">${e.hard}</b></div>
+      <div class="rc-r"><span>Soft violation</span><b>${e.soft}</b></div>
+      <div class="rc-r"><span>understaffed</span><b>${e.understaffed}</b></div>
+      <div class="rc-r"><span>Aturan hard</span><b>${e.n_hard_rules}</b></div>
+      <div class="rc-r"><span>Waktu</span><b>${e.elapsed}s</b></div>
+    </div>`).join('');
+
+  // --- tabel metrik ---
+  const rows = [
+    ['Status',              e => e.feasible ? 'FEASIBLE' : 'INFEASIBLE'],
+    ['Jumlah aturan hard',  e => e.n_hard_rules],
+    ['Jumlah aturan soft',  e => e.n_soft_rules],
+    ['Fitness (%)',         e => (e.fitness*100).toFixed(2)],
+    ['Hard violation',      e => e.hard],
+    ['Soft violation',      e => e.soft],
+    ['understaffed',        e => e.understaffed],
+    ['min_staffing',        e => e.min_staffing],
+    ['Iterasi konvergensi', e => e.converged_at],
+    ['Waktu (detik)',       e => e.elapsed],
+  ];
+  let h = '<tr><th>Metrik</th>' + runs.map(e=>`<th>${e.display || e.name}</th>`).join('') + '</tr>';
+  rows.forEach(([lab, fn]) => {
+    h += `<tr><td>${lab}</td>` + runs.map(e=>`<td>${fn(e)}</td>`).join('') + '</tr>';
+  });
+  document.getElementById('rtable').innerHTML = h;
+
+  // --- rincian pelanggaran ---
+  // Kolom "jenis" berbeda tiap skenario, karena itulah yang direklasifikasi.
+  const keys = new Set();
+  runs.forEach(e => {
+    Object.keys(e.hard_detail||{}).forEach(k=>keys.add(k));
+    Object.keys(e.soft_detail||{}).forEach(k=>keys.add(k));
+  });
+  let v = '<tr><th>Constraint</th>' +
+    runs.map(e=>`<th>${e.display || e.name}</th>`).join('') + '</tr>';
+  [...keys].sort().forEach(k => {
+    v += `<tr><td>${k}</td>` + runs.map(e=>{
+      const isHard = k in (e.hard_detail||{});
+      const n = isHard ? e.hard_detail[k] : (e.soft_detail||{})[k];
+      if (n === undefined) return '<td>-</td>';
+      const tag = isHard
+        ? '<span style="color:var(--er);font-size:9px;font-family:var(--mono)">H</span>'
+        : '<span style="color:var(--wr);font-size:9px;font-family:var(--mono)">s</span>';
+      return `<td>${n} ${tag}</td>`;
+    }).join('') + '</tr>';
+  });
+  document.getElementById('rviol').innerHTML = v;
+
+  // --- interpretasi otomatis ---
+  document.getElementById('rnote').innerHTML = interpret(runs, res);
+}
+
+/* Susun interpretasi berdasarkan hasil yang benar-benar terjadi. */
+function interpret(runs, res) {
+  const by = {}; runs.forEach(e => by[e.scenario] = e);
+  const P = [];
+
+  P.push('<b>Algoritma:</b> ' + res.algorithm_label + ' &middot; '
+    + res.personnel_count + ' personel &middot; ' + res.days + ' hari. '
+    + 'Seluruh skenario memakai dataset, algoritma, dan jumlah iterasi yang '
+    + 'sama, yang berbeda hanya klasifikasi constraint.');
+
+  const n = by['normal'];
+  if (n) {
+    let s = '<br><br><b>Normal.</b> Hard=' + n.hard + ', soft=' + n.soft
+          + ', di antaranya understaffed=' + n.understaffed;
+    s += n.soft
+      ? ' (' + Math.round(n.understaffed / n.soft * 100) + '% dari seluruh soft).'
+      : '.';
+    P.push(s);
+  }
+
+  const a = by['all_hard'];
+  if (a) {
+    if (a.feasible) {
+      P.push('<br><br><b>Semua Wajib.</b> Mengejutkan: masih ditemukan solusi '
+        + 'feasible meski seluruh soft constraint dijadikan wajib.');
+    } else {
+      P.push('<br><br><b>Semua Wajib.</b> Hard=' + a.hard + '. '
+        + '<b>tidak ada solusi feasible</b>. Ini menegaskan bahwa soft '
+        + 'constraint tidak dapat semuanya dipenuhi sekaligus: sebagian '
+        + 'memang saling bertentangan, sehingga pemisahan hard/soft bukan '
+        + 'pelonggaran standar melainkan syarat agar masalah ini punya jawaban.');
+    }
+  }
+
+  P.push('<br><br><b>Untuk laporan.</b> Hasil di atas adalah satu run per '
+    + 'skenario. Untuk data publikasi yang memerlukan uji signifikansi, '
+    + 'jalankan beberapa kali dan laporkan rata-ratanya.');
+
+  return P.join('');
+}
+
+loadScenarios();
+</script>
+</body>
+</html>

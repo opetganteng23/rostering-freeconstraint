@@ -195,7 +195,8 @@ def admin_required(view):
 
 # Halaman & API yang boleh diakses tanpa login
 _PUBLIC_PATHS = ('/', '/login', '/forgot-password', '/api/auth/login',
-                 '/api/auth/forgot', '/api/auth/reset', '/favicon.ico')
+                 '/api/auth/forgot', '/api/auth/reset', '/favicon.ico',
+                 '/api/health', '/api/auth/config', '/api/auth/reset-info')
 _PUBLIC_PREFIXES = ('/static/', '/reset-password/')
 
 
@@ -217,6 +218,16 @@ def _inject_user():
     u = current_user()
     return {'me': public_user(u) if u else None,
             'role_label': ROLE_LABEL}
+
+
+def _reset_link(token: str) -> str:
+    """Link reset password. Bila frontend dilayani dari Vercel, isi
+    ROSTER_PUBLIC_URL (mis. https://nama-proyek.vercel.app) agar link di email
+    mengarah ke situs publik, bukan ke alamat tunnel backend."""
+    base = os.environ.get('ROSTER_PUBLIC_URL', '').strip().rstrip('/')
+    if base:
+        return '%s/reset-password/%s' % (base, token)
+    return url_for('reset_page', token=token, _external=True)
 
 
 def _safe_next(target: str) -> str:
@@ -265,7 +276,28 @@ def api_login():
 
 @app.route('/api/auth/me')
 def api_me():
-    return jsonify({'user': public_user(current_user())})
+    return jsonify({'user': public_user(current_user()),
+                    'role_label': ROLE_LABEL})
+
+
+@app.route('/api/health')
+def api_health():
+    """Dipakai frontend (Vercel) dan skrip status untuk mengecek backend di PC."""
+    return jsonify({'status': 'ok', 'app': 'ailo-rostering',
+                    'time': datetime.now().isoformat(timespec='seconds')})
+
+
+@app.route('/api/auth/config')
+def api_auth_config():
+    """Info publik untuk halaman lupa password (tanpa data sensitif)."""
+    return jsonify({'smtp': smtp_configured()})
+
+
+@app.route('/api/auth/reset-info')
+def api_reset_info():
+    """Cek apakah token reset masih berlaku (untuk halaman reset statis)."""
+    u = user_store.token_user(str(request.args.get('token', '')))
+    return jsonify({'valid': bool(u), 'username': (u or {}).get('username', '')})
 
 
 @app.route('/api/auth/forgot', methods=['POST'])
@@ -282,7 +314,7 @@ def api_forgot():
         sent = False
         if smtp_configured() and u.get('email'):
             token = user_store.create_reset_token(u['id'])
-            link = url_for('reset_page', token=token, _external=True)
+            link = _reset_link(token)
             sent, err = send_reset_email(u['email'], u.get('name') or u['username'], link)
             if not sent:
                 print('[WARN] email reset gagal untuk %s: %s' % (u['username'], err))
@@ -365,7 +397,7 @@ def api_users_reset_link(uid):
     if not u:
         return jsonify({'error': 'Pengguna tidak ditemukan.'}), 404
     token = user_store.create_reset_token(uid)
-    link = url_for('reset_page', token=token, _external=True)
+    link = _reset_link(token)
     emailed = False
     if d.get('send_email') and smtp_configured() and u.get('email'):
         emailed, err = send_reset_email(u['email'], u.get('name') or u['username'], link)

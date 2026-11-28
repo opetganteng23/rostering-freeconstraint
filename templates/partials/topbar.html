@@ -1,26 +1,23 @@
-{# Bilah atas aplikasi. Variabel: active = roster | compare | eksperimen | users #}
+{# Bilah atas aplikasi. Variabel: active = roster | compare | eksperimen | users.
+   Data pengguna & menu admin diisi oleh static/js/session.js, sehingga halaman
+   juga bisa dilayani sebagai file statis (Vercel). #}
 <div class="topbar" role="banner">
-  {% set brand_href = url_for('app_page') %}{% include 'partials/brand.html' %}
+  {% set brand_href = '/app' %}{% include 'partials/brand.html' %}
   <nav class="topnav">
-    <a href="{{ url_for('app_page') }}" id="nav-roster" class="{{ 'active' if active == 'roster' }}">
+    <a href="/app" id="nav-roster" class="{{ 'active' if active == 'roster' }}">
       <i data-icon="calendar-days"></i><span>Penjadwalan</span></a>
-    {% if me and me.role == 'admin' %}
-    <a href="{{ url_for('app_page') }}#perbandingan" id="nav-compare" class="{{ 'active' if active == 'compare' }}">
+    <a href="/app#perbandingan" id="nav-compare" data-role="admin" hidden class="{{ 'active' if active == 'compare' }}">
       <i data-icon="git-compare"></i><span>Perbandingan</span></a>
-    <a href="/eksperimen" class="{{ 'active' if active == 'eksperimen' }}">
+    <a href="/eksperimen" data-role="admin" hidden class="{{ 'active' if active == 'eksperimen' }}">
       <i data-icon="flask-conical"></i><span>Eksperimen</span></a>
-    <a href="{{ url_for('users_page') }}" class="{{ 'active' if active == 'users' }}">
+    <a href="/users" data-role="admin" hidden class="{{ 'active' if active == 'users' }}">
       <i data-icon="users"></i><span>Pengguna</span></a>
-    {% endif %}
   </nav>
   <div class="topbar-right">
-    {% if me %}
-    <div class="user-chip" title="{{ me.username }}">
-      <span class="avatar">{{ (me.name or me.username)[:1]|upper }}</span>
-      <span class="uc-txt"><div class="nm">{{ me.name or me.username }}</div>
-        <div class="rl">{{ role_label.get(me.role, me.role) }}</div></span>
-      <a href="{{ url_for('logout_page') }}" title="Keluar" aria-label="Keluar"><i data-icon="log-out" data-size="17"></i></a>
+    <div class="user-chip" id="user-chip" hidden>
+      <span class="avatar" id="uc-av"></span>
+      <span class="uc-txt"><div class="nm" id="uc-nm"></div><div class="rl" id="uc-rl"></div></span>
+      <a href="/logout" title="Keluar" aria-label="Keluar"><i data-icon="log-out" data-size="17"></i></a>
     </div>
-    {% endif %}
   </div>
 </div>

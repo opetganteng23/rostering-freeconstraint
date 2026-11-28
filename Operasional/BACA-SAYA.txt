@@ -1,0 +1,12 @@
+Tombol operasional AILO Rostering (klik dua kali):
+
+  Nyalakan-AILO.bat         menyalakan backend + tunnel Tailscale, lalu menampilkan status
+  Matikan-AILO.bat          mematikan backend dan tunnel (funnel proyek lain tidak tersentuh)
+  Status-AILO.bat           memeriksa backend, tunnel, situs publik, kunci free text, mulai otomatis
+  Buka-Aplikasi.bat         membuka situs (ROSTER_PUBLIC_URL), atau alamat lokal bila belum diisi
+  Perbarui-Frontend.bat     membangun ulang folder web/ untuk Vercel setelah tampilan diubah
+  Aktifkan-Otomatis.bat     menyala sendiri saat masuk Windows
+  Batalkan-Otomatis.bat     membatalkan mulai otomatis
+
+Pengaturan ada di berkas .env di folder utama (lihat .env.example).
+Panduan lengkap: DEPLOY.md bagian "Vercel + backend di PC".

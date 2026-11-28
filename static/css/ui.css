@@ -219,3 +219,15 @@ select.ui-input{appearance:none;-webkit-appearance:none;padding-right:34px;
 .ui-switch input:checked + span{background:var(--brand)}
 .ui-switch input:checked + span::before{transform:translateX(15px)}
 .ui-switch input:disabled + span{opacity:.5;cursor:not-allowed}
+
+/* Sesi & status server */
+[hidden]{display:none!important}
+html.auth-pending body{visibility:hidden}
+.srv-off{position:sticky;top:0;z-index:1000;display:flex;align-items:center;gap:10px;padding:10px 18px;
+  background:var(--amber-soft);color:#92400e;font-size:14px;border-bottom:1px solid #fcd99b}
+.srv-off span{flex:1}
+.srv-off button{border:1px solid #f3c77a;background:#fff;color:#92400e;border-radius:8px;padding:5px 12px;
+  font:600 13px var(--font);cursor:pointer}
+/* bila skrip sesi gagal dimuat, halaman tetap tampil setelah 6 detik */
+html.auth-pending body{animation:auth-reveal 0s 6s forwards}
+@keyframes auth-reveal{to{visibility:visible}}

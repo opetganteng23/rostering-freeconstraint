@@ -36,3 +36,6 @@ builtin_rules.json.tmp
 venv/
 .env.*
 !.env.example
+
+# Log skrip operasional Windows
+logs/

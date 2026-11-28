@@ -167,3 +167,62 @@ terpisah. Untuk demo dan pemakaian terbatas, konfigurasi sekarang cukup.
 
 Unit systemd menyetel `OMP_NUM_THREADS=2` agar NumPy tidak membuka thread
 berlebihan pada VPS 1-2 vCPU.
+
+---
+
+# Vercel + backend di PC
+
+Frontend (halaman) dilayani Vercel, backend Python berjalan di PC Anda.
+Vercel meneruskan `/api/...`, `/admin/...`, dan `/logout` ke PC lewat
+Tailscale Funnel. Data akun, aturan, dan job tetap di PC, jadi tidak
+perlu database (Neon tidak dibutuhkan).
+
+```
+Pengguna -> https://nama-proyek.vercel.app  (halaman statis, folder web/)
+              |  /api/*  (rewrite vercel.json)
+              v
+           https://nama-pc.ts.net:8443  (Tailscale Funnel)
+              v
+           127.0.0.1:5000  (serve.py di PC)
+```
+
+## Sekali saja
+
+1. Salin `.env.example` menjadi `.env` bila belum ada, lalu isi:
+   `ROSTER_PORT`, `ROSTER_TUNNEL=tailscale`, `ROSTER_FUNNEL_PORT=8443`,
+   `ROSTER_API_ORIGIN` (alamat Tailscale PC + `:8443`) dan
+   `ROSTER_PUBLIC_URL` (alamat Vercel, diisi setelah langkah 3).
+2. Klik dua kali `Operasional\Nyalakan-AILO.bat`. Skrip menyiapkan `.venv`,
+   memasang dependensi, menyalakan backend, dan membuka funnel di port 8443.
+3. Di Vercel: Add New Project, pilih repository ini, Framework Preset
+   **Other**, biarkan Build Command kosong. Vercel membaca `vercel.json`
+   (outputDirectory `web`). `.vercelignore` memastikan hanya `web/` dan
+   `vercel.json` yang diunggah, jadi kode Python tidak ikut terdeteksi.
+4. Klik `Operasional\Aktifkan-Otomatis.bat` agar backend menyala sendiri
+   setiap masuk Windows. Pastikan PC tidak otomatis Sleep.
+
+## Tombol di folder Operasional
+
+| Tombol | Fungsi |
+|---|---|
+| Nyalakan-AILO.bat | Menyalakan backend + funnel, lalu menampilkan status |
+| Matikan-AILO.bat | Mematikan backend dan funnel port 8443 saja |
+| Status-AILO.bat | Cek backend, funnel, API publik, situs Vercel, kunci free text, mulai otomatis |
+| Buka-Aplikasi.bat | Membuka situs Vercel (atau alamat lokal) |
+| Perbarui-Frontend.bat | Membangun ulang `web/` dan `vercel.json` setelah tampilan diubah |
+| Aktifkan-Otomatis.bat / Batalkan-Otomatis.bat | Mulai otomatis saat masuk Windows |
+
+## Setelah mengubah tampilan
+
+Jalankan `Perbarui-Frontend.bat` (atau `python build_web.py`), lalu commit
+dan push folder `web/` beserta `vercel.json`. Perubahan kode backend cukup
+dengan Matikan lalu Nyalakan.
+
+## Catatan
+
+- Bila PC mati atau backend berhenti, situs tetap terbuka tetapi menampilkan
+  pesan "Server penjadwalan sedang tidak aktif".
+- Funnel AILO memakai port 8443 agar tidak bentrok dengan proyek lain yang
+  memakai 443. Perintah `tailscale funnel reset` (misalnya dari skrip
+  Matikan proyek lain) mematikan semua funnel termasuk milik AILO; cukup
+  klik Nyalakan-AILO.bat lagi.

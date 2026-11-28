@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f7f8fa">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/ui.css">
+<script src="/static/js/icons.js"></script>
+<script src="/static/js/session.js" defer></script>
+<link rel="icon" href="/static/img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
+<title>Masuk · AILO Rostering</title>
+</head>
+<body>
+<div class="auth-page">
+  <aside class="auth-art">
+  
+<a class="ui-brand" href="/" aria-label="AILO Rostering">
+  <img src="/static/img/logo-ailo.png" alt="AILO">
+  <span class="brand-sep"></span><span class="brand-name">Rostering</span>
+</a>
+  <div>
+    <div class="auth-visual" aria-hidden="true">
+      <div class="av-card"><div class="av-grid" id="av-grid"></div></div>
+    </div>
+    <h2>Roster kerja yang adil dan patuh aturan, tersusun otomatis.</h2>
+    <p>Disusun oleh Komodo Mlipir Algorithm, dengan aturan tambahan free text yang bisa ditulis admin kapan saja.</p>
+  </div>
+  <div class="auth-art-foot">AILO Rostering · Sistem internal</div>
+</aside>
+<script>
+(function(){var g=document.getElementById('av-grid');if(!g)return;var k=['a','b','c','',''],h='';
+for(var i=0;i<35;i++){h+='<span class="'+k[(i*13+Math.floor(i/7)*5+(i%3))%5]+'" style="animation-delay:'+((i%7)*.35+Math.floor(i/7)*.2).toFixed(2)+'s"></span>';}
+g.innerHTML=h;})();
+</script>
+  <main class="auth-main">
+    <div class="auth-card">
+      <div class="auth-mobile-brand">
+<a class="ui-brand" href="/" aria-label="AILO Rostering">
+  <img src="/static/img/logo-ailo.png" alt="AILO">
+  <span class="brand-sep"></span><span class="brand-name">Rostering</span>
+</a></div>
+      <h1>Masuk</h1>
+      <p class="sub">Gunakan akun yang diberikan oleh admin.</p>
+      <div class="ui-alert ui-alert-err" id="err" hidden><i data-icon="circle-alert"></i><span></span></div>
+      <form id="f" novalidate>
+        <div class="ui-field">
+          <label for="login">Username atau email</label>
+          <div class="ui-input-wrap"><i data-icon="user"></i>
+            <input class="ui-input" id="login" autocomplete="username" required autofocus></div>
+        </div>
+        <div class="ui-field">
+          <label for="pw">Password</label>
+          <div class="ui-input-wrap"><i data-icon="lock"></i>
+            <input class="ui-input" id="pw" type="password" autocomplete="current-password" required>
+            <button type="button" class="ui-eye" onclick="togglePw()" aria-label="Tampilkan password"><i data-icon="eye"></i></button></div>
+        </div>
+        <div class="auth-row">
+          <label class="ui-check"><input type="checkbox" id="remember"> Ingat saya</label>
+          <a href="/forgot-password">Lupa password?</a>
+        </div>
+        <button class="ui-btn ui-btn-primary ui-btn-block ui-btn-lg" id="btn" type="submit">
+          Masuk</button>
+      </form>
+      <p class="auth-foot">Belum punya akun? Akun dibuat oleh admin unit kamu.</p>
+    </div>
+  </main>
+</div>
+<script>
+const NEXT=(function(){const n=new URLSearchParams(location.search).get('next')||'';return n.startsWith('/')&&!n.startsWith('//')?n:'';})();
+document.addEventListener('DOMContentLoaded',()=>{ if(window.Session&&Session.ready) Session.ready.then(u=>{ if(u) location.replace(NEXT||'/app'); }); });
+function togglePw(){const i=document.getElementById('pw');i.type=i.type==='password'?'text':'password';}
+document.getElementById('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err=document.getElementById('err'), btn=document.getElementById('btn');
+  err.hidden=true; btn.disabled=true;
+  try {
+    const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({login:document.getElementById('login').value,
+        password:document.getElementById('pw').value,
+        remember:document.getElementById('remember').checked,
+        next:NEXT})});
+    let d={}; try{d=await r.json();}catch(_){throw new Error('Server penjadwalan sedang tidak aktif. Coba lagi nanti.');}
+    if(!r.ok) throw new Error(d.error||'Gagal masuk.');
+    location.href=d.next||'/app';
+  } catch(ex) {
+    err.querySelector('span').textContent=ex instanceof TypeError?'Server penjadwalan sedang tidak aktif. Coba lagi nanti.':ex.message; err.hidden=false; btn.disabled=false;
+  }
+});
+</script>
+</body>
+</html>

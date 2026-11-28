@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f7f8fa">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/ui.css">
+<script src="/static/js/icons.js"></script>
+<script src="/static/js/session.js" defer></script>
+<link rel="icon" href="/static/img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
+<title>AILO Rostering</title>
+<style>
+body{background:var(--bg);overflow-x:hidden}
+.lp-nav{position:fixed;inset:0 0 auto 0;z-index:50;height:72px;display:flex;align-items:center;
+  padding:0 max(24px,calc((100vw - 1160px)/2));transition:background .3s,box-shadow .3s}
+.lp-nav.scrolled{background:rgba(255,255,255,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 1px 0 var(--line)}
+.lp-nav .links{margin-left:auto;display:flex;gap:6px;align-items:center}
+.lp-nav .links a.tx{color:var(--ink-2);font-size:14.5px;font-weight:550;padding:8px 12px;border-radius:10px}
+.lp-nav .links a.tx:hover{background:var(--bg-soft);text-decoration:none;color:var(--ink)}
+
+/* hero */
+.hero{position:relative;padding:150px 24px 100px}
+.hero-in{max-width:1160px;margin:0 auto;display:grid;grid-template-columns:1fr 1.05fr;gap:56px;align-items:center}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 10px;border-radius:999px;
+  background:#fff;border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--ink-2)}
+.eyebrow .ic{color:var(--orange)}
+.hero h1{font-size:clamp(36px,5vw,60px);line-height:1.05;letter-spacing:-.035em;margin:22px 0 18px;font-weight:750}
+.hero h1 em{font-style:normal;color:var(--brand)}
+.hero p.lead{font-size:clamp(16px,1.5vw,18.5px);color:var(--ink-2);max-width:520px}
+.hero-cta{display:flex;gap:12px;margin-top:32px;flex-wrap:wrap}
+.hero-meta{display:flex;gap:22px;margin-top:34px;flex-wrap:wrap;color:var(--ink-2);font-size:13.5px}
+.hero-meta span{display:inline-flex;align-items:center;gap:7px}
+.hero-meta .ic{color:var(--brand)}
+
+/* entrance */
+.in{opacity:0;transform:translateY(18px);animation:rise .8s var(--ease) forwards}
+.d1{animation-delay:.05s}.d2{animation-delay:.15s}.d3{animation-delay:.28s}.d4{animation-delay:.4s}.d5{animation-delay:.55s}
+
+/* roster demo */
+.demo{position:relative}
+.demo-card{animation:drift 9s ease-in-out infinite}
+@keyframes drift{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.demo-card{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow-lg);padding:20px}
+.demo-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.demo-head .ic{color:var(--brand)}
+.demo-head .t{font-weight:650;font-size:15px}
+.demo-head .s{font-size:12.5px;color:var(--ink-3)}
+.demo-head .live{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--ink-2)}
+.live i.dot{width:8px;height:8px;border-radius:50%;background:var(--mint);animation:pulse 1.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(16,185,129,.55)}100%{box-shadow:0 0 0 9px rgba(16,185,129,0)}}
+.grid{display:grid;grid-template-columns:86px repeat(7,1fr);gap:5px;font-size:11.5px}
+.grid .h{color:var(--ink-3);font-weight:600;text-align:center;padding-bottom:2px}
+.grid .n{display:flex;align-items:center;gap:7px;font-weight:600;color:var(--ink-2);white-space:nowrap;overflow:hidden}
+.grid .n .av{width:20px;height:20px;border-radius:50%;font-size:10px;display:grid;place-items:center;color:#fff;flex-shrink:0}
+.cell{height:30px;border-radius:8px;background:var(--bg-soft);display:grid;place-items:center;font-weight:700;font-size:11px;
+  color:transparent;transform:scale(.55);opacity:.35;transition:transform .45s var(--ease),opacity .45s,background .45s,color .45s}
+.cell.on{transform:scale(1);opacity:1}
+.cell.P{background:#dcf0f5;color:#086277}
+.cell.S{background:#fde6d6;color:#b4500f}
+.cell.M{background:#e7e1ff;color:#5b3fd6}
+.cell.L{background:#f1f3f6;color:#9aa3af}
+.demo-bar{margin-top:16px;height:6px;border-radius:99px;background:var(--bg-soft);overflow:hidden}
+.demo-bar i{display:block;height:100%;width:0;background:var(--brand);border-radius:99px;transition:width .3s linear}
+.demo-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12.5px;color:var(--ink-3)}
+.demo-foot b{color:var(--ink);font-weight:650}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--ink-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.float{position:absolute;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);
+  padding:10px 14px;display:flex;align-items:center;gap:10px;font-size:13px;animation:bob 5s ease-in-out infinite}
+.float b{display:block;font-size:14.5px}
+.float small{color:var(--ink-3)}
+.float .ic{color:var(--brand)}
+.float.f1{left:-34px;bottom:-40px}
+.float.f1 .ic{color:var(--mint)}
+.float.f2{right:-22px;top:-34px;animation-delay:-2.5s}
+.float.f2 .ic{color:var(--orange)}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+
+/* sections */
+.lsec{max-width:1160px;margin:0 auto;padding:90px 24px}
+.sec-head{text-align:center;max-width:660px;margin:0 auto 48px}
+.sec-head .kick{font-size:13px;font-weight:700;color:var(--orange);letter-spacing:.06em;text-transform:uppercase}
+.sec-head h2{font-size:clamp(28px,3.3vw,40px);letter-spacing:-.025em;line-height:1.15;margin-top:10px}
+.sec-head p{color:var(--ink-2);margin-top:12px;font-size:16.5px}
+.features{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.feat{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px 24px;transition:transform .3s var(--ease),box-shadow .3s}
+.feat:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+.feat > .ic{color:var(--brand);margin-bottom:18px}
+.feat:nth-child(2) > .ic,.feat:nth-child(4) > .ic{color:var(--orange)}
+.feat h3{font-size:17px;letter-spacing:-.01em;margin-bottom:6px}
+.feat p{color:var(--ink-2);font-size:14.5px}
+
+/* cara pakai (interaktif) */
+.guide{display:grid;grid-template-columns:380px 1fr;gap:28px;align-items:start}
+.g-steps{display:flex;flex-direction:column;gap:8px}
+.g-step{all:unset;cursor:pointer;display:grid;grid-template-columns:34px 1fr;gap:4px 14px;padding:16px 18px;border-radius:16px;
+  border:1px solid transparent;transition:background .25s,border-color .25s;position:relative;overflow:hidden}
+.g-step:hover{background:#fff}
+.g-step .num{grid-row:1/3;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;
+  color:var(--ink-3);border:1.5px solid var(--line-2);transition:all .25s}
+.g-step h3{font-size:16px;font-weight:650;color:var(--ink-2);transition:color .25s}
+.g-step p{font-size:13.5px;color:var(--ink-3)}
+.g-step.active{background:#fff;border-color:var(--line);box-shadow:var(--shadow-sm)}
+.g-step.active .num{background:var(--brand);border-color:var(--brand);color:#fff}
+.g-step.active h3{color:var(--ink)}
+.g-step .prog{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--brand)}
+.g-step.active .prog{animation:fill 7s linear forwards}
+.guide.paused .g-step.active .prog{animation:none;width:0}
+@keyframes fill{to{width:100%}}
+.g-panel{background:#fff;border:1px solid var(--line);border-radius:22px;padding:28px;min-height:440px;box-shadow:var(--shadow-sm)}
+.g-pane{display:none}
+.g-pane.active{display:block;animation:rise .5s var(--ease)}
+.g-pane h3{font-size:22px;letter-spacing:-.02em;margin-bottom:8px}
+.g-pane > p{color:var(--ink-2);font-size:15px;max-width:560px}
+.g-pane ul{list-style:none;margin:14px 0 22px;display:grid;gap:8px}
+.g-pane li{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;color:var(--ink-2)}
+.g-pane li .ic{color:var(--brand);margin-top:2px}
+.ill{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:22px;position:relative;overflow:hidden;min-height:210px}
+
+/* ilustrasi: login */
+.il-login{max-width:300px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}
+.il-field{height:34px;border:1px solid var(--line-2);border-radius:9px;margin-bottom:10px;display:flex;align-items:center;padding:0 10px;
+  font-size:13px;color:var(--ink);gap:8px}
+.il-field .ic{color:var(--ink-3)}
+.il-type{overflow:hidden;white-space:nowrap;border-right:2px solid var(--brand);width:0;animation:type 2.4s steps(14) .3s infinite alternate}
+@keyframes type{to{width:14ch}}
+.il-btn{height:34px;border-radius:9px;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:600;
+  animation:press 2.4s ease-in-out infinite}
+@keyframes press{0%,80%,100%{transform:scale(1)}88%{transform:scale(.96)}}
+.il-note{text-align:center;font-size:12px;color:var(--ink-3);margin-top:10px}
+
+/* ilustrasi: kategori & periode */
+.il-row{display:flex;gap:8px;justify-content:center;margin-bottom:14px}
+.il-chip{padding:8px 16px;border-radius:10px;border:1px solid var(--line-2);background:#fff;font-size:13px;font-weight:650;color:var(--ink-2);
+  animation:chipsel 6s infinite}
+.il-chip:nth-child(2){animation-delay:2s}.il-chip:nth-child(3){animation-delay:4s}
+@keyframes chipsel{0%,30%{background:var(--brand-soft);border-color:var(--brand);color:var(--brand)}34%,100%{background:#fff;border-color:var(--line-2);color:var(--ink-2)}}
+.il-cal{max-width:300px;margin:0 auto;display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.il-cal span{height:24px;border-radius:6px;background:#fff;border:1px solid var(--line);animation:calon 3s ease-in-out infinite}
+@keyframes calon{0%,100%{background:#fff}50%{background:var(--brand-soft);border-color:#bfe0e8}}
+
+/* ilustrasi: personel */
+.il-people{max-width:360px;margin:0 auto;display:grid;gap:8px}
+.il-p{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:13px;
+  animation:slidein 6s var(--ease) infinite both}
+.il-p:nth-child(2){animation-delay:.25s}.il-p:nth-child(3){animation-delay:.5s}.il-p:nth-child(4){animation-delay:.75s}
+@keyframes slidein{0%{opacity:0;transform:translateX(-20px)}10%,85%{opacity:1;transform:none}100%{opacity:0}}
+.il-p .av{width:26px;height:26px;border-radius:50%;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700}
+.il-p b{flex:1;font-weight:600}
+.tag{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px}
+.tag.c{background:var(--orange-soft);color:#b4500f}.tag.d{background:#e7e1ff;color:#5b3fd6}.tag.a{background:var(--mint-soft);color:#047857}
+
+/* ilustrasi: aturan free text */
+.il-rule{max-width:400px;margin:0 auto}
+.il-ta{background:#fff;border:1px solid var(--line-2);border-radius:12px;padding:12px;font-size:13.5px;min-height:62px;color:var(--ink)}
+.il-ta .tw{display:inline-block;overflow:hidden;white-space:nowrap;vertical-align:bottom;border-right:2px solid var(--brand);
+  width:0;animation:type2 7s steps(44) infinite}
+@keyframes type2{0%{width:0}45%,100%{width:44ch}}
+.il-pbtn{margin:10px 0;height:34px;border-radius:9px;border:1px solid var(--line-2);background:#fff;display:grid;place-items:center;
+  font-size:13px;font-weight:600;animation:pbtn 7s infinite}
+@keyframes pbtn{0%,50%{background:#fff;color:var(--ink)}55%,60%{background:var(--brand);color:#fff}65%,100%{background:#fff;color:var(--ink)}}
+.il-res{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-left:3px solid var(--brand);
+  border-radius:10px;padding:10px 12px;font-size:13px;opacity:0;animation:res 7s infinite}
+.il-res .ic{color:var(--brand)}
+@keyframes res{0%,62%{opacity:0;transform:translateY(8px)}68%,95%{opacity:1;transform:none}100%{opacity:0}}
+
+/* ilustrasi: susun & unduh */
+.il-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;max-width:420px;margin:0 auto}
+.il-grid span{height:20px;border-radius:5px;background:#fff;border:1px solid var(--line);animation:gfill 5s infinite}
+@keyframes gfill{0%,10%{background:#fff}20%,90%{background:var(--c)}100%{background:#fff}}
+.il-stat{display:flex;justify-content:center;gap:10px;margin-top:16px;flex-wrap:wrap}
+.il-stat span{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600}
+.il-stat .ic{color:var(--brand)}
+
+.cta{max-width:1160px;margin:0 auto 80px;padding:0 24px}
+.cta-in{border-radius:24px;padding:56px 32px;text-align:center;background:#fff;border:1px solid var(--line)}
+.cta-in img{height:44px;margin-bottom:18px}
+.cta-in h2{font-size:clamp(26px,3.2vw,36px);letter-spacing:-.02em}
+.cta-in p{color:var(--ink-2);margin:10px auto 26px;max-width:520px}
+footer.lp-foot{border-top:1px solid var(--line);padding:26px 24px;text-align:center;color:var(--ink-3);font-size:13px;background:#fff}
+
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+.reveal.show{opacity:1;transform:none}
+
+@media(max-width:1000px){
+  .hero-in,.guide{grid-template-columns:1fr}
+  .features{grid-template-columns:1fr 1fr}
+  .float.f1{left:0}.float.f2{right:0}
+}
+@media(max-width:640px){
+  .hero{padding-top:116px}
+  .features{grid-template-columns:1fr}
+  .lp-nav .links a.tx{display:none}
+  .grid{grid-template-columns:66px repeat(7,1fr);gap:3px}
+  .float{display:none}
+  .g-panel{padding:18px;min-height:0}
+  .il-grid{grid-template-columns:repeat(7,1fr)}
+}
+</style>
+</head>
+<body>
+<nav class="lp-nav" id="nav">
+  
+<a class="ui-brand" href="/" aria-label="AILO Rostering">
+  <img src="/static/img/logo-ailo.png" alt="AILO">
+  <span class="brand-sep"></span><span class="brand-name">Rostering</span>
+</a>
+  <div class="links">
+    <a class="tx" href="#fitur">Fitur</a>
+    <a class="tx" href="#cara-pakai">Cara pakai</a>
+    <a class="ui-btn ui-btn-primary ui-btn-sm" href="/login" data-in-href="/app" data-in-text="Buka aplikasi"><i data-icon="log-in" data-size="16"></i> Masuk</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="hero-in">
+    <div>
+      <span class="eyebrow in d1"><i data-icon="sparkles" data-size="16"></i> Aturan tambahan free text</span>
+      <h1 class="in d2">Roster kerja tim,<br><em>tersusun otomatis.</em></h1>
+      <p class="lead in d3">Susun jadwal shift yang adil untuk setiap anggota tim, patuh aturan kerja, dan siap dalam hitungan menit. Cukup tulis aturan baru dengan kalimat biasa.</p>
+      <div class="hero-cta in d4">
+        <a class="ui-btn ui-btn-primary ui-btn-lg" href="/login" data-in-href="/app" data-in-text="Buka aplikasi">Masuk ke sistem</a>
+        <a class="ui-btn ui-btn-ghost ui-btn-lg" href="#cara-pakai">Lihat cara pakai</a>
+      </div>
+      <div class="hero-meta in d5">
+        <span><i data-icon="badge-check" data-size="17"></i> Aturan bawaan bisa diatur</span>
+        <span><i data-icon="message-square-text" data-size="17"></i> Aturan free text</span>
+        <span><i data-icon="user-cog" data-size="17"></i> Akun dikelola admin</span>
+      </div>
+    </div>
+
+    <div class="demo in d3">
+      <div class="demo-card">
+        <div class="demo-head">
+          <i data-icon="calendar-days" data-size="22"></i>
+          <div><div class="t">Roster minggu ini</div><div class="s">Tim operasional · 5 orang</div></div>
+          <span class="live"><i class="dot"></i> <span id="live-tx">Menyusun</span></span>
+        </div>
+        <div class="grid" id="grid"></div>
+        <div class="demo-bar"><i id="bar"></i></div>
+        <div class="demo-foot"><span>Kualitas jadwal <b id="fit">0%</b></span><span>Iterasi <b id="itr">0</b></span></div>
+        <div class="legend">
+          <span><i style="background:#9fd3df"></i> P Pagi</span>
+          <span><i style="background:#f9c39f"></i> S Siang</span>
+          <span><i style="background:#c3b5ff"></i> M Malam</span>
+          <span><i style="background:#dde1e6"></i> L Libur</span>
+        </div>
+      </div>
+      <div class="float f1"><i data-icon="shield-check" data-size="22"></i>
+        <div><b id="viol">0 pelanggaran</b><small>aturan wajib</small></div></div>
+      <div class="float f2"><i data-icon="cpu" data-size="22"></i>
+        <div><b>Komodo Mlipir</b><small>algoritma utama</small></div></div>
+    </div>
+  </div>
+</header>
+
+<section class="lsec" id="fitur">
+  <div class="sec-head reveal">
+    <div class="kick">Fitur</div>
+    <h2>Semua yang dibutuhkan untuk roster yang rapi</h2>
+    <p>Dari batas jam kerja sampai pemerataan beban, semuanya dicek otomatis setiap kali jadwal disusun.</p>
+  </div>
+  <div class="features">
+    <div class="feat reveal"><i data-icon="shield-check" data-size="30"></i>
+      <h3>Patuh aturan kerja</h3><p>Batas jam shift, hari kerja berturut, jeda istirahat, dan shift malam dicek di setiap jadwal.</p></div>
+    <div class="feat reveal"><i data-icon="cpu" data-size="30"></i>
+      <h3>Komodo Mlipir Algorithm</h3><p>Algoritma metaheuristik yang mencari kombinasi jadwal terbaik dari ribuan kemungkinan.</p></div>
+    <div class="feat reveal"><i data-icon="message-square-text" data-size="30"></i>
+      <h3>Aturan tambahan free text</h3><p>Admin menulis aturan baru dengan kalimat biasa. Sistem mengubahnya menjadi aturan yang dicek otomatis.</p></div>
+    <div class="feat reveal"><i data-icon="sliders-horizontal" data-size="30"></i>
+      <h3>Aturan bawaan fleksibel</h3><p>Admin bisa menonaktifkan atau menyembunyikan aturan bawaan yang tidak sesuai dengan tim.</p></div>
+  </div>
+</section>
+
+<section class="lsec" id="cara-pakai" style="padding-top:30px">
+  <div class="sec-head reveal">
+    <div class="kick">Cara pakai</div>
+    <h2>Lima langkah menuju roster siap pakai</h2>
+    <p>Klik setiap langkah untuk melihat detail dan contohnya.</p>
+  </div>
+  <div class="guide reveal" id="guide">
+    <div class="g-steps" role="tablist">
+      <button class="g-step active" role="tab" data-i="0"><span class="num">1</span><h3>Masuk ke sistem</h3><p>Pakai akun dari admin</p><i class="prog"></i></button>
+      <button class="g-step" role="tab" data-i="1"><span class="num">2</span><h3>Atur kategori dan periode</h3><p>Pilih kategori dan bulan</p><i class="prog"></i></button>
+      <button class="g-step" role="tab" data-i="2"><span class="num">3</span><h3>Masukkan anggota tim</h3><p>Lengkap dengan cuti dan izin</p><i class="prog"></i></button>
+      <button class="g-step" role="tab" data-i="3"><span class="num">4</span><h3>Tulis aturan tambahan</h3><p>Dengan kalimat biasa</p><i class="prog"></i></button>
+      <button class="g-step" role="tab" data-i="4"><span class="num">5</span><h3>Susun dan unduh</h3><p>Roster jadi dalam hitungan menit</p><i class="prog"></i></button>
+    </div>
+
+    <div class="g-panel">
+      <div class="g-pane active">
+        <h3>Masuk dengan akun dari admin</h3>
+        <p>Tidak ada pendaftaran mandiri. Admin membuat akun untuk setiap anggota, lalu membagikan username dan password awal.</p>
+        <ul>
+          <li><i data-icon="check" data-size="17"></i> Masuk dengan username atau email.</li>
+          <li><i data-icon="check" data-size="17"></i> Lupa password? Minta link reset lewat email atau ke admin.</li>
+          <li><i data-icon="check" data-size="17"></i> Admin dapat mengatur peran: Admin atau Pengguna.</li>
+        </ul>
+        <div class="ill"><div class="il-login">
+          <div class="il-field"><i data-icon="user" data-size="16"></i><span class="il-type">nadia.putri</span></div>
+          <div class="il-field"><i data-icon="lock" data-size="16"></i><span>••••••••</span></div>
+          <div class="il-btn">Masuk</div>
+          <div class="il-note">Akun dibuat oleh admin</div>
+        </div></div>
+      </div>
+
+      <div class="g-pane">
+        <h3>Atur kategori dan periode roster</h3>
+        <p>Pilih kategori operasional yang menentukan jumlah dan jam shift, lalu tentukan bulan dan jumlah hari yang akan dijadwalkan.</p>
+        <ul>
+          <li><i data-icon="check" data-size="17"></i> HIGH untuk operasi 24 jam, MEDIUM dan LOW untuk jam operasi lebih pendek.</li>
+          <li><i data-icon="check" data-size="17"></i> Jam shift dapat diubah admin di Pengaturan lanjutan.</li>
+        </ul>
+        <div class="ill">
+          <div class="il-row"><span class="il-chip">HIGH</span><span class="il-chip">MEDIUM</span><span class="il-chip">LOW</span></div>
+          <div class="il-cal" id="il-cal"></div>
+        </div>
+      </div>
+
+      <div class="g-pane">
+        <h3>Masukkan anggota tim</h3>
+        <p>Tambahkan anggota tim satu per satu atau mulai dari data contoh. Cuti, izin, diklat, dan sakit yang sudah pasti diisi lebih dulu agar jadwal menyesuaikan.</p>
+        <ul>
+          <li><i data-icon="check" data-size="17"></i> Status yang sudah ditetapkan tidak akan ditimpa algoritma.</li>
+          <li><i data-icon="check" data-size="17"></i> Cari dan saring anggota dengan cepat.</li>
+        </ul>
+        <div class="ill"><div class="il-people">
+          <div class="il-p"><span class="av" style="background:#0b7a93">N</span><b>Nadia Putri</b><span class="tag a">Aktif</span></div>
+          <div class="il-p"><span class="av" style="background:#f47321">R</span><b>Rizal Hakim</b><span class="tag c">Cuti 3 hari</span></div>
+          <div class="il-p"><span class="av" style="background:#7c5cff">S</span><b>Sari Wulan</b><span class="tag d">Diklat</span></div>
+          <div class="il-p"><span class="av" style="background:#10b981">A</span><b>Andi Pratama</b><span class="tag a">Aktif</span></div>
+        </div></div>
+      </div>
+
+      <div class="g-pane">
+        <h3>Tulis aturan tambahan free text</h3>
+        <p>Admin menulis aturan baru dengan kalimat biasa, lalu menekan Proses aturan. Sistem menampilkan hasil pemahamannya untuk dicek sebelum diaktifkan.</p>
+        <ul>
+          <li><i data-icon="check" data-size="17"></i> Aturan aktif berlaku untuk semua pengguna dan semua algoritma.</li>
+          <li><i data-icon="check" data-size="17"></i> Aturan bawaan bisa dinonaktifkan atau disembunyikan admin.</li>
+          <li><i data-icon="check" data-size="17"></i> Aturan yang ambigu ditolak beserta alasannya.</li>
+        </ul>
+        <div class="ill"><div class="il-rule">
+          <div class="il-ta"><span class="tw">Setiap orang maksimal 2 shift malam per minggu</span></div>
+          <div class="il-pbtn">Proses aturan</div>
+          <div class="il-res"><i data-icon="circle-check" data-size="18"></i><span>Maksimal 2 shift malam dalam 7 hari, wajib</span></div>
+        </div></div>
+      </div>
+
+      <div class="g-pane">
+        <h3>Susun roster, lalu unduh</h3>
+        <p>Tekan Susun roster. Komodo Mlipir Algorithm mencari jadwal terbaik, lalu hasilnya tampil lengkap dengan statistik dan daftar pelanggaran.</p>
+        <ul>
+          <li><i data-icon="check" data-size="17"></i> Lihat pemerataan shift dan jam kerja setiap anggota.</li>
+          <li><i data-icon="check" data-size="17"></i> Unduh hasil sebagai file CSV untuk dibagikan.</li>
+        </ul>
+        <div class="ill">
+          <div class="il-grid" id="il-grid"></div>
+          <div class="il-stat">
+            <span><i data-icon="shield-check" data-size="15"></i> 0 pelanggaran wajib</span>
+            <span><i data-icon="chart-column" data-size="15"></i> Beban kerja merata</span>
+            <span><i data-icon="download" data-size="15"></i> Unduh CSV</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cta reveal">
+  <div class="cta-in">
+    <img src="/static/img/logo-mark.png" alt="">
+    <h2>Siap menyusun roster berikutnya?</h2>
+    <p>Masuk dengan akun dari admin tim kamu.</p>
+    <a class="ui-btn ui-btn-primary ui-btn-lg" href="/login" data-in-href="/app" data-in-text="Buka aplikasi">Masuk sekarang</a>
+  </div>
+</section>
+
+<footer class="lp-foot">AILO Rostering · Telkom University's Center of Excellence</footer>
+
+<script>
+// Bilah navigasi berubah saat di-scroll
+const nav = document.getElementById('nav');
+addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 10), {passive: true});
+
+// Animasi muncul saat di-scroll
+const io = new IntersectionObserver(es => es.forEach((e, i) => {
+  if (e.isIntersecting) { setTimeout(() => e.target.classList.add('show'), (i % 4) * 90); io.unobserve(e.target); }
+}), {threshold: .12});
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+// Roster demo yang tersusun sendiri, berulang terus
+const people = [['Nadia','#0b7a93'],['Rizal','#f47321'],['Sari','#7c5cff'],['Andi','#10b981'],['Maya','#e11d48']];
+const days = ['Sen','Sel','Rab','Kam','Jum','Sab','Min'];
+const plans = [
+  ['P','P','S','S','M','L','L','L','P','P','S','S','M','L','S','M','L','L','P','P','S','M','L','L','P','S','S','M','L','S','M','L','L','P','P'],
+  ['S','S','M','L','L','P','P','P','S','M','L','L','P','S','L','L','P','P','S','S','M','P','P','S','M','L','L','S','M','L','L','P','S','S','P'],
+];
+const grid = document.getElementById('grid');
+grid.innerHTML = '<div></div>' + days.map(d => `<div class="h">${d}</div>`).join('') +
+  people.map(([n, c]) => `<div class="n"><span class="av" style="background:${c}">${n[0]}</span>${n}</div>` +
+    days.map(() => '<div class="cell"></div>').join('')).join('');
+const cells = [...grid.querySelectorAll('.cell')];
+const bar = document.getElementById('bar'), fit = document.getElementById('fit'),
+      itr = document.getElementById('itr'), liveTx = document.getElementById('live-tx');
+let round = 0;
+function build() {
+  const plan = plans[round++ % plans.length];
+  cells.forEach(c => { c.className = 'cell'; c.textContent = ''; });
+  liveTx.textContent = 'Menyusun';
+  const order = cells.map((_, i) => i).sort(() => Math.random() - .5);
+  const step = 60, total = order.length;
+  order.forEach((idx, k) => setTimeout(() => {
+    const v = plan[idx]; cells[idx].className = 'cell on ' + v; cells[idx].textContent = v;
+    const pct = (k + 1) / total;
+    bar.style.width = (pct * 100).toFixed(0) + '%';
+    fit.textContent = (60 + pct * 38.6).toFixed(1) + '%';
+    itr.textContent = Math.round(pct * 400);
+    if (k + 1 === total) liveTx.textContent = 'Selesai';
+  }, 300 + k * step));
+  setTimeout(build, 300 + total * step + 3600);
+}
+build();
+
+// Cara pakai: langkah dapat diklik, berpindah otomatis sampai pengguna memilih sendiri
+const guide = document.getElementById('guide');
+const stepBtns = [...guide.querySelectorAll('.g-step')];
+const panes = [...guide.querySelectorAll('.g-pane')];
+let cur = 0, timer = null, auto = true;
+function show(i) {
+  cur = i;
+  stepBtns.forEach((b, k) => { b.classList.toggle('active', k === i); b.setAttribute('aria-selected', k === i); });
+  panes.forEach((p, k) => p.classList.toggle('active', k === i));
+  stepBtns[i].querySelector('.prog').style.animation = 'none';
+  void stepBtns[i].offsetWidth;
+  stepBtns[i].querySelector('.prog').style.animation = '';
+  clearTimeout(timer);
+  if (auto) timer = setTimeout(() => show((cur + 1) % stepBtns.length), 7000);
+}
+stepBtns.forEach((b, i) => b.addEventListener('click', () => { auto = false; guide.classList.add('paused'); show(i); }));
+new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && auto) show(cur); }), {threshold: .3}).observe(guide);
+
+// Ilustrasi kalender dan grid roster
+document.getElementById('il-cal').innerHTML = Array.from({length: 28}, (_, i) =>
+  `<span style="animation-delay:${(i * 0.08).toFixed(2)}s"></span>`).join('');
+const cols = ['#9fd3df', '#f9c39f', '#c3b5ff', '#dde1e6'];
+document.getElementById('il-grid').innerHTML = Array.from({length: 50}, (_, i) =>
+  `<span style="--c:${cols[(i * 7 + (i / 10 | 0)) % 4]};animation-delay:${(i * 0.04).toFixed(2)}s"></span>`).join('');
+</script>
+</body>
+</html>

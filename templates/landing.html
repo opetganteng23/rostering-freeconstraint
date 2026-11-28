@@ -199,11 +199,7 @@ footer.lp-foot{border-top:1px solid var(--line);padding:26px 24px;text-align:cen
   <div class="links">
     <a class="tx" href="#fitur">Fitur</a>
     <a class="tx" href="#cara-pakai">Cara pakai</a>
-    {% if me %}
-    <a class="ui-btn ui-btn-primary ui-btn-sm" href="{{ url_for('app_page') }}">Buka aplikasi</a>
-    {% else %}
-    <a class="ui-btn ui-btn-primary ui-btn-sm" href="{{ url_for('login_page') }}"><i data-icon="log-in" data-size="16"></i> Masuk</a>
-    {% endif %}
+    <a class="ui-btn ui-btn-primary ui-btn-sm" href="/login" data-in-href="/app" data-in-text="Buka aplikasi"><i data-icon="log-in" data-size="16"></i> Masuk</a>
   </div>
 </nav>
 
@@ -214,11 +210,7 @@ footer.lp-foot{border-top:1px solid var(--line);padding:26px 24px;text-align:cen
       <h1 class="in d2">Roster kerja tim,<br><em>tersusun otomatis.</em></h1>
       <p class="lead in d3">Susun jadwal shift yang adil untuk setiap anggota tim, patuh aturan kerja, dan siap dalam hitungan menit. Cukup tulis aturan baru dengan kalimat biasa.</p>
       <div class="hero-cta in d4">
-        {% if me %}
-        <a class="ui-btn ui-btn-primary ui-btn-lg" href="{{ url_for('app_page') }}">Buka aplikasi</a>
-        {% else %}
-        <a class="ui-btn ui-btn-primary ui-btn-lg" href="{{ url_for('login_page') }}">Masuk ke sistem</a>
-        {% endif %}
+        <a class="ui-btn ui-btn-primary ui-btn-lg" href="/login" data-in-href="/app" data-in-text="Buka aplikasi">Masuk ke sistem</a>
         <a class="ui-btn ui-btn-ghost ui-btn-lg" href="#cara-pakai">Lihat cara pakai</a>
       </div>
       <div class="hero-meta in d5">
@@ -371,8 +363,7 @@ footer.lp-foot{border-top:1px solid var(--line);padding:26px 24px;text-align:cen
     <img src="{{ url_for('static', filename='img/logo-mark.png') }}" alt="">
     <h2>Siap menyusun roster berikutnya?</h2>
     <p>Masuk dengan akun dari admin tim kamu.</p>
-    <a class="ui-btn ui-btn-primary ui-btn-lg" href="{{ url_for('app_page') if me else url_for('login_page') }}">
-      {{ 'Buka aplikasi' if me else 'Masuk sekarang' }}</a>
+    <a class="ui-btn ui-btn-primary ui-btn-lg" href="/login" data-in-href="/app" data-in-text="Buka aplikasi">Masuk sekarang</a>
   </div>
 </section>
 

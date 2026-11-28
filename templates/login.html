@@ -27,7 +27,7 @@
         </div>
         <div class="auth-row">
           <label class="ui-check"><input type="checkbox" id="remember"> Ingat saya</label>
-          <a href="{{ url_for('forgot_page') }}">Lupa password?</a>
+          <a href="/forgot-password">Lupa password?</a>
         </div>
         <button class="ui-btn ui-btn-primary ui-btn-block ui-btn-lg" id="btn" type="submit">
           Masuk</button>
@@ -37,6 +37,8 @@
   </main>
 </div>
 <script>
+const NEXT=(function(){const n=new URLSearchParams(location.search).get('next')||'';return n.startsWith('/')&&!n.startsWith('//')?n:'';})();
+document.addEventListener('DOMContentLoaded',()=>{ if(window.Session&&Session.ready) Session.ready.then(u=>{ if(u) location.replace(NEXT||'/app'); }); });
 function togglePw(){const i=document.getElementById('pw');i.type=i.type==='password'?'text':'password';}
 document.getElementById('f').addEventListener('submit', async e => {
   e.preventDefault();
@@ -47,12 +49,12 @@ document.getElementById('f').addEventListener('submit', async e => {
       body:JSON.stringify({login:document.getElementById('login').value,
         password:document.getElementById('pw').value,
         remember:document.getElementById('remember').checked,
-        next:{{ next|tojson }}})});
-    const d=await r.json();
+        next:NEXT})});
+    let d={}; try{d=await r.json();}catch(_){throw new Error('Server penjadwalan sedang tidak aktif. Coba lagi nanti.');}
     if(!r.ok) throw new Error(d.error||'Gagal masuk.');
     location.href=d.next||'/app';
   } catch(ex) {
-    err.querySelector('span').textContent=ex.message; err.hidden=false; btn.disabled=false;
+    err.querySelector('span').textContent=ex instanceof TypeError?'Server penjadwalan sedang tidak aktif. Coba lagi nanti.':ex.message; err.hidden=false; btn.disabled=false;
   }
 });
 </script>
