@@ -276,3 +276,12 @@ body.with-nav{padding-left:var(--nav-w)}
   body.nav-open .nav-scrim{display:block;position:fixed;inset:0;background:rgba(17,24,39,.35);z-index:130}
   .an-brand .ui-brand .brand-sep,.an-brand .ui-brand .brand-name{display:inline-block}
 }
+
+/* Logo mitra: lebih tinggi agar tulisannya terbaca */
+.ui-brand img.brand-partner{height:44px}
+/* Navigasi kiri sempit: dua logo + nama harus muat dalam satu baris */
+.an-brand .ui-brand{gap:8px}
+.an-brand .ui-brand .brand-sep{display:none!important}
+.an-brand .ui-brand img{height:26px}
+.an-brand .ui-brand img.brand-partner{height:40px}
+.an-brand .ui-brand .brand-name{font-size:15px}
