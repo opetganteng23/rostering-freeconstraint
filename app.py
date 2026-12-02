@@ -41,7 +41,8 @@ from core.ga import GeneticAlgorithmOptimizer
 from core.vns import VNSOptimizer
 from core.komodo import KomodoMlipirOptimizer
 from core.custom_rules import RulesStore, RuleError, TEMPLATES
-from core.rule_translator import (translate_rule, translate_pattern, TranslatorError,
+from core.rule_translator import (translate_rule, translate_pattern, translate_constraints,
+                                  TranslatorError,
                                   is_configured as translator_ready)
 from core.roster_archive import RosterArchive, valid_month
 from core.patterns import PatternStore, PatternError, PARAMS as PATTERN_PARAMS, pattern_params
@@ -1268,6 +1269,31 @@ def api_rules_list():
         'templates':  TEMPLATES,
         'translator': translator_ready(),
     })
+
+
+@app.route('/api/constraints/translate', methods=['POST'])
+@admin_required
+def api_constraints_translate():
+    """
+    Petakan kalimat admin ke perubahan angka di panel "Nilai constraint".
+    Tidak menyimpan apa pun: web menampilkan usulan perubahan dulu, dan
+    angka baru dipakai setelah admin menekan Terapkan.
+
+    Request JSON: { text, pattern, constraints: {field: nilai di panel} }
+    """
+    data = request.json or {}
+    pattern, category, C, _w, _s = _run_config(data, True)
+    specs = [c for c in CONSTRAINT_SCHEMA
+             if not c.get('applies') or category in c['applies']]
+    values = {c['field']: getattr(C, c['field'], c['default']) for c in specs}
+    try:
+        result = translate_constraints(data.get('text', ''), specs, values, pattern['name'])
+    except TranslatorError as e:
+        return jsonify({'error': str(e)}), 400
+    except Exception as e:                     # jangan bocorkan traceback ke web
+        traceback.print_exc()
+        return jsonify({'error': 'Gagal memproses kalimat: %s' % e}), 500
+    return jsonify(result)
 
 
 @app.route('/api/rules/translate', methods=['POST'])

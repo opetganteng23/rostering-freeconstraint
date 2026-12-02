@@ -339,3 +339,150 @@ def translate_pattern(text: str) -> Dict[str, Any]:
         except PatternError as e:
             status, message = 'unsupported', (message + ' ' if message else '') + str(e)
     return {'status': status, 'message': message, 'pattern': pattern, 'model': used_model}
+
+
+# ==================================================================
+# NILAI CONSTRAINT DARI TEKS BEBAS
+# ------------------------------------------------------------------
+# Berbeda dengan translate_rule (menambah aturan baru), fungsi ini
+# MENGUBAH angka constraint bawaan di panel "Nilai constraint".
+# Claude hanya memilih field dari daftar yang dikirim dan mengusulkan
+# angka; Python memeriksa field dan rentangnya, lalu admin melihat
+# usulan perubahan sebelum angka di panel diganti.
+# ==================================================================
+
+def _constraint_schema(fields: List[str]) -> Dict[str, Any]:
+    return {
+        'type': 'object',
+        'properties': {
+            'status':  {'type': 'string', 'enum': ['ok', 'unsupported', 'ambiguous']},
+            'message': {'type': 'string'},
+            'changes': {'type': 'array', 'items': {
+                'type': 'object',
+                'properties': {
+                    'field':  {'type': 'string', 'enum': fields},
+                    'value':  {'type': 'number'},
+                    'reason': {'type': 'string'},
+                },
+                'required': ['field', 'value', 'reason'],
+                'additionalProperties': False,
+            }},
+        },
+        'required': ['status', 'message', 'changes'],
+        'additionalProperties': False,
+    }
+
+
+def _constraint_system_prompt() -> str:
+    return """Kamu membantu admin aplikasi penjadwalan shift kerja (rostering) mengubah NILAI aturan bawaan.
+Admin menulis kalimat biasa (biasanya Bahasa Indonesia), mis. "shift malam maksimal 2 hari berturut-turut".
+Tugasmu memilih field nilai constraint yang dimaksud dari daftar yang diberikan dan menentukan angka barunya.
+Kamu tidak membuat aturan baru dan tidak membuat jadwal.
+
+Aturan untuk kamu:
+  - Pakai hanya field yang ada di daftar. Satu kalimat boleh mengubah beberapa field.
+  - value memakai satuan field itu. Ubah satuan bila perlu (2 hari = 48 jam bila field dalam jam,
+    setengah jam = 0.5, pukul 01.30 = 1.5).
+  - Jangan mengubah field yang tidak disebut atau tidak jelas tersirat.
+  - status "ok" bila setiap maksud kalimat dapat diwakili field yang ada.
+  - status "ambiguous" bila angka atau aturan yang dimaksud tidak jelas, atau kalimat cocok dengan beberapa
+    field dan tidak bisa dipastikan. Kosongkan changes dan tulis pertanyaan untuk admin di message.
+  - status "unsupported" bila tidak ada field yang cocok (mis. batas jumlah shift malam per bulan,
+    aturan untuk personel atau tanggal tertentu, larangan urutan shift tertentu). Kosongkan changes dan
+    sarankan admin memakai menu Aturan tambahan di message.
+  - Bila sebagian kalimat cocok dan sebagian tidak, pakai status "ok" untuk bagian yang cocok dan sebutkan
+    bagian yang tidak diterapkan di message.
+  - reason: satu kalimat singkat Bahasa Indonesia, kenapa field ini dipilih.
+  - message: untuk status ok, jelaskan singkat bagaimana sistem memahami kalimat itu.
+"""
+
+
+def _constraint_user_prompt(text: str, specs: List[Dict[str, Any]], values: Dict[str, Any],
+                            pattern: str) -> str:
+    lines = []
+    for c in specs:
+        lines.append('  - %s | %s (%s) | kelompok: %s | sekarang: %s | rentang %s-%s | %s' % (
+            c['field'], c['label'], c['unit'], c['group'], _num(values.get(c['field'], c['default'])),
+            _num(c['min']), _num(c['max']), c.get('ref', '')))
+    return ('Pola kerja: %s\n'
+            'Field nilai constraint yang tersedia (field | label (satuan) | kelompok | nilai sekarang | rentang | keterangan):\n'
+            '%s\n\n'
+            'Kalimat dari admin:\n"""\n%s\n"""' % (pattern or '-', '\n'.join(lines), text.strip()))
+
+
+def _num(v):
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return str(v)
+    return str(int(f)) if f == int(f) else ('%g' % f)
+
+
+def translate_constraints(text: str, specs: List[Dict[str, Any]], values: Dict[str, Any],
+                          pattern: str = '') -> Dict[str, Any]:
+    """
+    Petakan kalimat admin ke perubahan nilai constraint.
+
+    specs  : entri CONSTRAINT_SCHEMA yang berlaku untuk pola aktif
+    values : nilai yang sedang tampil di panel {field: angka}
+
+    Mengembalikan { status, message, changes: [{field, label, unit, group,
+    kind, old, value, reason}], rejected: [teks], model }. Perubahan di luar
+    rentang input panel tidak dipakai dan dicatat di rejected.
+    """
+    text = (text or '').strip()
+    if not text:
+        raise TranslatorError('Tulis kalimatnya dulu.')
+    if len(text) > 2000:
+        raise TranslatorError('Teks terlalu panjang (maks 2000 karakter).')
+    if not specs:
+        raise TranslatorError('Tidak ada nilai constraint untuk pola ini.')
+
+    by_field = {c['field']: c for c in specs}
+    data, used_model = _call_claude(
+        _constraint_system_prompt(),
+        _constraint_user_prompt(text, specs, values, pattern),
+        _constraint_schema(list(by_field)))
+
+    status = data.get('status', 'unsupported')
+    message = str(data.get('message') or '')
+    changes: List[Dict[str, Any]] = []
+    rejected: List[str] = []
+
+    if status == 'ok':
+        seen = set()
+        for ch in data.get('changes') or []:
+            spec = by_field.get(ch.get('field'))
+            if not spec or spec['field'] in seen:
+                continue
+            try:
+                val = float(ch.get('value'))
+            except (TypeError, ValueError):
+                continue
+            if isinstance(spec['step'], int) and float(spec['step']).is_integer():
+                val = round(val)
+            label = '%s (%s)' % (spec['label'], spec['unit'])
+            if val < spec['min'] or val > spec['max']:
+                rejected.append('%s: %s di luar rentang yang diizinkan (%s sampai %s).' % (
+                    label, _num(val), _num(spec['min']), _num(spec['max'])))
+                continue
+            old = values.get(spec['field'], spec['default'])
+            try:
+                old = float(old)
+            except (TypeError, ValueError):
+                old = spec['default']
+            seen.add(spec['field'])
+            changes.append({
+                'field': spec['field'], 'label': spec['label'], 'unit': spec['unit'],
+                'group': spec['group'], 'kind': spec['kind'],
+                'old': old, 'value': val, 'reason': str(ch.get('reason') or ''),
+                'same': float(old) == float(val),
+            })
+        if not changes:
+            status = 'unsupported'
+            message = (message + ' ' if message else '') + \
+                ('Tidak ada perubahan yang bisa diterapkan.' if not rejected else '')
+            message = message.strip()
+
+    return {'status': status, 'message': message, 'changes': changes,
+            'rejected': rejected, 'model': used_model}

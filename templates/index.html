@@ -198,6 +198,16 @@ input[type=range]{padding:0;height:4px;accent-color:var(--acc)}
 .rule-card{border:1px solid var(--bdr);border-radius:var(--r);padding:8px 10px;margin-top:6px;
   font-size:11px;background:var(--surf)}
 .rule-card.off{opacity:.55}
+.cst-ai{margin:8px 0 10px}
+.cst-chg{list-style:none;margin:6px 0 0;padding:0}
+.cst-chg li{padding:5px 0;border-top:1px solid var(--bdr);font-size:11px;color:var(--tx2)}
+.cst-chg li:first-child{border-top:0}
+.cst-chg b{color:var(--tx)}
+.cst-chg .nv{font-family:var(--mono);color:var(--tx)}
+.cst-chg .nv s{color:var(--tx3);margin-right:4px}
+.cst-chg small{display:block;color:var(--tx3);margin-top:2px;line-height:1.4}
+.cst-in.flash{animation:cstflash 1.6s ease-out}
+@keyframes cstflash{0%{box-shadow:0 0 0 3px rgba(245,158,11,.55)}100%{box-shadow:0 0 0 0 rgba(245,158,11,0)}}
 .rule-card .rt{color:var(--tx);font-weight:600;line-height:1.45}
 .rule-card ul{margin:5px 0 0 0;padding-left:16px;color:var(--tx2);font-size:10.5px}
 .rule-card .ra{display:flex;gap:6px;margin-top:6px}
@@ -1145,10 +1155,19 @@ body.dd-open .dd{transform:none;visibility:visible;transition:transform .22s eas
       <button class="btn btn-sm" style="flex:1" onclick="resetConstraints()"><i data-icon="rotate-ccw" data-size="15"></i> Nilai bawaan</button>
       <button class="btn btn-sm" style="flex:1" onclick="toggleAllGroups()"><i data-icon="layers" data-size="15"></i> Buka/tutup semua</button>
     </div>
+    <div class="cst-ai">
+      <textarea id="cst-text" class="rule-ta" rows="2" maxlength="2000"
+        placeholder="Ubah nilai dengan kalimat biasa, mis. &quot;Shift malam maksimal 2 hari berturut-turut&quot;"></textarea>
+      <button class="btn btn-sm" id="cst-tr-btn" style="width:100%;margin-top:6px"
+              onclick="translateConstraints()"><i data-icon="wand-sparkles" data-size="15"></i> Proses kalimat</button>
+      <div id="cst-preview"></div>
+    </div>
     <div id="cst-list"></div>
     <div class="info-box">
       Angka di atas mengikuti pola kerja yang dipilih dan hanya berlaku untuk
-      penyusunan kali ini. Untuk mengubah pola secara permanen, pakai Kelola pola kerja.
+      penyusunan kali ini. Angka bisa diisi langsung atau lewat kalimat biasa;
+      usulan dari kalimat ditampilkan dulu dan baru dipakai setelah menekan Terapkan.
+      Untuk mengubah pola secara permanen, pakai Kelola pola kerja.
     </div>
   </div>
 
@@ -2228,6 +2247,93 @@ function resetConstraints() {
   updateChangedCount();
   updateCatBox();
   notify('Nilai aturan dikembalikan ke nilai pola kerja', 'inf');
+}
+
+/* ── Nilai constraint dari kalimat biasa ──────────────────
+   Claude memetakan kalimat ke field di panel ini. Usulan
+   ditampilkan dulu; angka baru masuk setelah admin menekan
+   Terapkan. Tidak ada yang disimpan ke server. */
+S.cstPreview = null;
+
+function currentConstraintValues() {
+  const out = {};
+  document.querySelectorAll('.cst-in').forEach(el => {
+    const v = parseFloat(el.value);
+    if (!isNaN(v)) out[el.dataset.field] = v;
+  });
+  return out;
+}
+
+function fmtNum(v) {
+  const n = Number(v);
+  return Number.isInteger(n) ? String(n) : String(n).replace(/\.?0+$/, '').replace('.', ',');
+}
+
+async function translateConstraints() {
+  const text = document.getElementById('cst-text').value.trim();
+  if (!text) { notify('Tulis kalimatnya dulu.', 'err'); return; }
+  const btn = document.getElementById('cst-tr-btn');
+  btn.disabled = true; btn.innerHTML = Icons.svg('loader-circle',15).replace('class="','class="spin ') + ' Memproses...';
+  try {
+    const r = await fetch('/api/constraints/translate', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text, pattern: S.patternId, constraints: currentConstraintValues()})
+    });
+    const d = await r.json();
+    if (!r.ok) { notify(d.error || 'Gagal memproses kalimat.', 'err'); S.cstPreview = null; }
+    else { S.cstPreview = d; }
+  } catch(e) { notify('Gagal menghubungi server.', 'err'); }
+  btn.disabled = false; btn.innerHTML = Icons.svg('wand-sparkles',15) + ' Proses kalimat';
+  renderCstPreview();
+}
+
+function renderCstPreview() {
+  const pv = document.getElementById('cst-preview');
+  if (!pv) return;
+  const p = S.cstPreview;
+  if (!p) { pv.innerHTML = ''; return; }
+  const rejected = (p.rejected || []).length
+    ? '<div class="rule-msg warn">Tidak diterapkan: ' + p.rejected.map(esc).join(' ') + '</div>' : '';
+  if (p.status !== 'ok' || !(p.changes || []).length) {
+    pv.innerHTML = '<div class="rule-card"><div class="rule-msg warn">' +
+      (p.status === 'ambiguous' ? 'Kalimat belum jelas' : 'Belum bisa diterapkan ke nilai constraint') +
+      ': ' + esc(p.message) + '</div>' + rejected + '</div>';
+    return;
+  }
+  const real = p.changes.filter(c => !c.same);
+  pv.innerHTML = '<div class="rule-card">' +
+    '<div class="rule-msg">' + esc(p.message) + '</div>' +
+    '<ul class="cst-chg">' + p.changes.map(c =>
+      '<li><span class="rule-tag ' + c.kind + '">' + (c.kind === 'hard' ? 'WAJIB' : 'PREFERENSI') + '</span>' +
+      '<b>' + esc(c.label) + '</b> <span style="color:var(--tx3)">' + esc(c.group) + '</span><br>' +
+      '<span class="nv">' + (c.same ? fmtNum(c.value) + ' ' + esc(c.unit) + ' (sudah sama)'
+        : '<s>' + fmtNum(c.old) + '</s>menjadi ' + fmtNum(c.value) + ' ' + esc(c.unit)) + '</span>' +
+      (c.reason ? '<small>' + esc(c.reason) + '</small>' : '') + '</li>').join('') +
+    '</ul>' + rejected +
+    '<div class="ra">' +
+      (real.length ? '<button class="btn btn-sm" onclick="applyCstPreview()">Terapkan ' + real.length + ' perubahan</button>' : '') +
+      '<button class="btn btn-sm" onclick="S.cstPreview=null;renderCstPreview()">' + (real.length ? 'Batal' : 'Tutup') + '</button>' +
+    '</div></div>';
+}
+
+function applyCstPreview() {
+  const p = S.cstPreview;
+  if (!p) return;
+  let n = 0, missing = 0;
+  p.changes.filter(c => !c.same).forEach(c => {
+    const el = document.querySelector('.cst-in[data-field="' + c.field + '"]');
+    if (!el) { missing++; return; }
+    el.value = c.value;
+    onConstraintInput(el);
+    const g = el.closest('.cst-group');
+    if (g) g.classList.remove('closed');
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+    n++;
+  });
+  S.cstPreview = null;
+  document.getElementById('cst-text').value = '';
+  renderCstPreview();
+  notify(n + ' nilai constraint diubah' + (missing ? ', ' + missing + ' tidak ditemukan di panel' : '') + '.', n ? 'ok' : 'err');
 }
 
 function toggleAllGroups() {
