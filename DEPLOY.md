@@ -198,8 +198,10 @@ Pengguna -> https://nama-proyek.vercel.app  (halaman statis, folder web/)
    **Other**, biarkan Build Command kosong. Vercel membaca `vercel.json`
    (outputDirectory `web`). `.vercelignore` memastikan hanya `web/` dan
    `vercel.json` yang diunggah, jadi kode Python tidak ikut terdeteksi.
-4. Klik `Operasional\Aktifkan-Otomatis.bat` agar backend menyala sendiri
-   setiap masuk Windows. Pastikan PC tidak otomatis Sleep.
+4. Klik `Operasional\Aktifkan-Otomatis.bat` (jendela izin Administrator akan
+   muncul, pilih Yes). Setelah itu AILO menyala sendiri saat Windows menyala,
+   **tanpa perlu login**, dan dipantau tiap 2 menit. Tidur/hibernasi saat
+   tersambung listrik dimatikan oleh skrip yang sama.
 
 ## Tombol di folder Operasional
 
@@ -210,13 +212,45 @@ Pengguna -> https://nama-proyek.vercel.app  (halaman statis, folder web/)
 | Status-AILO.bat | Cek backend, funnel, API publik, situs Vercel, kunci free text, mulai otomatis |
 | Buka-Aplikasi.bat | Membuka situs Vercel (atau alamat lokal) |
 | Perbarui-Frontend.bat | Membangun ulang `web/` dan `vercel.json` setelah tampilan diubah |
-| Aktifkan-Otomatis.bat / Batalkan-Otomatis.bat | Mulai otomatis saat masuk Windows |
+| Aktifkan-Otomatis.bat / Batalkan-Otomatis.bat | Memasang / menghapus dua tugas Windows: penyalaan saat boot dan pemantau 2 menit (minta izin Administrator sendiri) |
 
 ## Setelah mengubah tampilan
 
 Jalankan `Perbarui-Frontend.bat` (atau `python build_web.py`), lalu commit
 dan push folder `web/` beserta `vercel.json`. Perubahan kode backend cukup
 dengan Matikan lalu Nyalakan.
+
+## Menyala sendiri dan dipantau (tanpa login)
+
+`Aktifkan-Otomatis.bat` memasang dua tugas Windows atas akun Anda
+(jenis S4U: berjalan tanpa login dan tanpa menyimpan password):
+
+- **Nyalakan layanan**: 60 detik setelah Windows menyala, menjalankan
+  `start.ps1` (backend + funnel).
+- **Pemantau**: tiap 2 menit menjalankan `pemantau.ps1`.
+  - Backend lokal mati: dinyalakan lagi.
+  - Backend sehat tetapi alamat publik (`ROSTER_API_ORIGIN/api/health`) gagal
+    dua kali dan internet ada: funnel **port 8443 saja** dimatikan lalu
+    dinyalakan lagi. Funnel proyek lain tidak disentuh.
+  - Internet putus atau Tailscale terputus: hanya dicatat, tidak ada yang
+    diubah.
+  - Semua tindakan tercatat di `logs\pemantau.log` (berputar tiap 1 MB);
+    hasil penyalaan di `logs\start.log`.
+
+Skrip yang sama juga membuat layanan Tailscale bertipe Automatic dan
+mengaktifkan mode unattended (`tailscale set --unattended`) agar Tailscale
+tetap tersambung tanpa ada yang login.
+
+Yang tidak bisa diatasi skrip:
+
+- PC harus menyala sendiri saat listrik kembali: atur di BIOS
+  **Restore on AC Power Loss = Power On**.
+- Setelah listrik padam berulang, Windows kadang menampilkan layar
+  "Automatic Repair"; pilih Continue.
+- Wi-Fi harus tersimpan sebagai profil semua pengguna dan "Connect
+  automatically", atau pakai kabel LAN.
+- Bila Windows memakai login PIN/Windows Hello tanpa password, tugas S4U tetap
+  berjalan karena tidak memakai password.
 
 ## Catatan
 

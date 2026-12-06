@@ -5,8 +5,15 @@ Tombol operasional AILO Rostering (klik dua kali):
   Status-AILO.bat           memeriksa backend, tunnel, situs publik, kunci free text, mulai otomatis
   Buka-Aplikasi.bat         membuka situs (ROSTER_PUBLIC_URL), atau alamat lokal bila belum diisi
   Perbarui-Frontend.bat     membangun ulang folder web/ untuk Vercel setelah tampilan diubah
-  Aktifkan-Otomatis.bat     menyala sendiri saat masuk Windows
-  Batalkan-Otomatis.bat     membatalkan mulai otomatis
+  Aktifkan-Otomatis.bat     aplikasi menyala sendiri saat Windows menyala (TANPA perlu login)
+                            dan dipantau tiap 2 menit; dinyalakan lagi bila mati.
+                            Meminta izin Administrator: pilih Yes. Cukup sekali.
+  Batalkan-Otomatis.bat     membatalkan penyalaan otomatis dan pemantau
+
+Setelah Aktifkan-Otomatis dijalankan, setelah listrik padam atau PC restart tidak ada yang
+perlu dilakukan di PC, asal PC-nya menyala. Agar PC menyala sendiri saat listrik kembali,
+atur di BIOS: "Restore on AC Power Loss" = "Power On". Catatan kegiatan pemantau ada di
+folder logs (pemantau.log dan start.log).
 
 Pengaturan ada di berkas .env di folder utama (lihat .env.example).
 Panduan lengkap: DEPLOY.md bagian "Vercel + backend di PC".
