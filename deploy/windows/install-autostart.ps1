@@ -1,6 +1,6 @@
 # Memasang dua tugas Windows agar AILO Rostering hidup tanpa ada yang login:
 #   1) "Nyalakan layanan": saat Windows menyala (jeda 60 detik), menjalankan start.ps1
-#   2) "Pemantau": tiap 2 menit memeriksa dan menyalakan ulang backend/funnel yang mati
+#   2) "Pemantau": tiap 2 menit dan 1 menit setelah PC bangun dari sleep, memeriksa dan menyalakan ulang backend/funnel yang mati
 # Tugas berjalan sebagai akun Anda dengan LogonType S4U (tanpa menyimpan password, tanpa hak admin).
 # Skrip ini sendiri BUTUH hak Administrator; jalankan lewat Operasional\Aktifkan-Otomatis.bat.
 $ErrorActionPreference = 'Continue'
@@ -23,9 +23,15 @@ Register-ScheduledTask -TaskName $script:TaskName -Principal $principal -Setting
 
 # 2. Tugas pemantau tiap 2 menit
 $monTrig = New-ScheduledTaskTrigger -Once -At (Get-Date).Date -RepetitionInterval (New-TimeSpan -Minutes 2) -RepetitionDuration (New-TimeSpan -Days 3650)
+# Juga 1 menit setelah PC bangun dari sleep (event Power-Troubleshooter 1): jadwal 2 menitan bisa terlewat saat bangun.
+$cls = Get-CimClass -ClassName MSFT_TaskEventTrigger -Namespace Root/Microsoft/Windows/TaskScheduler
+$wakeTrig = New-CimInstance -CimClass $cls -ClientOnly
+$wakeTrig.Enabled = $true
+$wakeTrig.Delay = 'PT1M'
+$wakeTrig.Subscription = '<QueryList><Query Id="0" Path="System"><Select Path="System">*[System[Provider[@Name=''Microsoft-Windows-Power-Troubleshooter''] and EventID=1]]</Select></Query></QueryList>'
 $monSet = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
   -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 3)
-Register-ScheduledTask -TaskName $script:MonitorTaskName -Principal $principal -Settings $monSet -Trigger $monTrig `
+Register-ScheduledTask -TaskName $script:MonitorTaskName -Principal $principal -Settings $monSet -Trigger @($monTrig, $wakeTrig) `
   -Action (New-ScheduledTaskAction -Execute $psExe -Argument (& $arg 'pemantau.ps1') -WorkingDirectory $script:Root) `
   -Description 'Memeriksa tiap 2 menit; menyalakan ulang backend atau funnel AILO bila mati' -Force | Out-Null
 
